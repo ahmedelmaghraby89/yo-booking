@@ -145,3 +145,11 @@ test('without an InstaPay address nothing changes, and a bad address is refused'
   await s.post('/admin/settings', { instapay_address: 'yo@instapay' });
   assert.equal(saved(), 'yo@instapay');
 });
+
+test('with a payment link saved, the pay page leads with a button that opens it', async () => {
+  const ctx = make({ ...INSTAPAY, instapay_link: 'https://ipn.eg/S/studio/instapay/abc' });
+  const { v, t } = await bookClass(ctx);
+  const { text } = await v.a.get(`/pay/${t.token}`);
+  assert.match(text, /<a href="https:\/\/ipn\.eg\/S\/studio\/instapay\/abc" role="button"[^>]*>Pay /);
+  assert.match(text, /studio@instapay/);
+});

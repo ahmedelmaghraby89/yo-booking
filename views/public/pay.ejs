@@ -17,11 +17,18 @@
     <% if (t.status === 'rejected') { %>
       <p class="flash error" role="alert">We couldn't find a transfer with reference <strong><%= t.reference %></strong>. Please check it and send it again.</p>
     <% } %>
-    <ol>
-      <li>Send <strong><%= fmtMoney(amountCents) %></strong> on InstaPay to <code style="user-select:all"><%= address %></code></li>
-      <li>Enter the reference number from your InstaPay receipt below.</li>
-    </ol>
-    <% if (link) { %><p><a href="<%= link %>" role="button" target="_blank" rel="noopener noreferrer">Open InstaPay</a></p><% } %>
+    <% if (link) { %>
+      <h3>1. Pay</h3>
+      <p><a href="<%= link %>" role="button" target="_blank" rel="noopener noreferrer">Pay <%= fmtMoney(amountCents) %> on InstaPay</a></p>
+      <p><small>This opens InstaPay on your phone. Enter <strong><%= fmtMoney(amountCents) %></strong> if it asks for the amount. Button not working? Send it to <span style="user-select:all"><%= address %></span>.</small></p>
+      <h3>2. Confirm</h3>
+      <p>Come back here and enter the reference number from your InstaPay receipt.</p>
+    <% } else { %>
+      <ol>
+        <li>Send <strong><%= fmtMoney(amountCents) %></strong> on InstaPay to <code style="user-select:all"><%= address %></code></li>
+        <li>Enter the reference number from your InstaPay receipt below.</li>
+      </ol>
+    <% } %>
     <%- include('../partials/pay_form') %>
     <p><small>Prefer cash? You can pay at the studio instead. Just mention <%= t.email %>.</small></p>
   <% } %>
