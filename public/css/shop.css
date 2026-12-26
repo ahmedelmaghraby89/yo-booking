@@ -1,0 +1,190 @@
+/* Public booking pages inside the Shopify header and footer. Everything is
+   nested under .yo-app so nothing here can reach the shop's own markup.
+   Fonts and colours come from the theme's CSS variables. */
+.yo-app {
+  --ink: var(--color-base, #333);
+  --muted: #666;
+  --line: #dedede;
+  --soft: #f1f1f1;
+  --warm: #8a7350;
+  /* The theme's body is a flex column, where auto margins shrink a child. */
+  width: 100%;
+  min-width: 0;
+  max-width: 1130px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 25px 15px 80px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 60vh;
+
+  & *, & *::before, & *::after { box-sizing: border-box; }
+  & :is(p, ul, ol) { margin: 0 0 14px; }
+  & small { font-size: 13px; color: var(--muted); }
+  & a { color: inherit; text-underline-offset: 3px; }
+  & mark { background: #f3ead9; color: inherit; padding: 1px 7px; border-radius: 6px; }
+  & .tabular-nums { font-variant-numeric: tabular-nums; }
+  & :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  & :is(h1, h2) {
+    font-family: var(--font-heading-large-family, serif);
+    font-weight: 700; text-transform: uppercase; line-height: 1.12; margin: 0 0 12px;
+    font-size: clamp(30px, 4.4vw, 46px); overflow-wrap: anywhere;
+  }
+  & :is(h3, h4, h5, legend, .day-header) {
+    font-family: var(--font-heading-small-family, sans-serif);
+    font-weight: 700; text-transform: uppercase; line-height: 1.25; margin: 0 0 12px; font-size: 18px;
+  }
+
+  /* Section tabs, shaped like the shop's menu pills */
+  & .yo-tabs {
+    display: flex; gap: 4px; overflow-x: auto; margin: 0 -15px 35px; padding: 4px 15px; scrollbar-width: none;
+    & a {
+      flex: none; padding: 11px 15px; border-radius: 22px; text-decoration: none; white-space: nowrap;
+      font-family: var(--font-menu-family, sans-serif); text-transform: uppercase;
+    }
+    & a:hover, & a[aria-current] { background: var(--soft); }
+  }
+
+  /* Page openings */
+  & .studio-hero { margin-bottom: 35px; }
+  & .studio-hero-eyebrow { display: block; color: var(--warm); text-transform: uppercase; letter-spacing: .1em; font-size: 13px; margin-bottom: 8px; }
+  & .studio-hero-tagline, & hgroup p { color: var(--muted); max-width: 60ch; margin: 0; }
+  & hgroup { margin-bottom: 28px; }
+  /* The tabs above already lead to these places. */
+  & :is(.studio-hero-actions, a.hero-pill) { display: none; }
+  & .studio-hero-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+
+  /* Buttons */
+  & :is(button, a[role="button"]) {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px;
+    border: 1px solid var(--ink); border-radius: 22px; background: var(--ink); color: #fff; cursor: pointer;
+    font: 700 13px/1.2 var(--button-font-family, sans-serif); text-transform: uppercase; text-decoration: none;
+    transition: background-color .2s, color .2s;
+  }
+  & p > a[role="button"] { margin: 0 4px 8px 0; }
+  & :is(button, a[role="button"]):hover { background: #000; }
+  & :is(button, a[role="button"]).outline { background: transparent; color: var(--ink); }
+  & :is(button, a[role="button"]).outline:hover { background: var(--ink); color: #fff; }
+  & :is(button, a[role="button"]).secondary { border-color: var(--line); }
+
+  /* Forms */
+  & label { display: block; margin-bottom: 14px; font-size: 13px; }
+  & :is(input:not([type=radio], [type=checkbox], [type=hidden]), select, textarea) {
+    display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 11px 15px; border: 1px solid transparent;
+    border-radius: 22px; background-color: var(--soft); color: var(--ink); font: 400 16px/1.4 var(--font-body-family, sans-serif);
+  }
+  & textarea { min-height: 90px; }
+  & :is(input, select, textarea):focus { border-color: var(--ink); }
+  & :is([type=radio], [type=checkbox]) { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: -4px; accent-color: var(--ink); }
+  & fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  & .inline-form { display: inline-block; }
+  & details { margin-bottom: 20px; }
+  & summary { cursor: pointer; padding: 10px 0; font-weight: 600; display: flex; justify-content: space-between; }
+  & summary::after { content: '+'; font-size: 20px; line-height: 1; }
+  & details[open] > summary::after { content: '\2212'; }
+  & .waiver-box { max-height: 220px; overflow: auto; padding: 16px 20px; background: var(--soft); border-radius: 15px; margin-bottom: 12px; font-size: 13px; }
+  & .waiver-box :is(h1, h2, h3) { font-size: 17px; }
+  & .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 25px; }
+  & .filters > select { flex: 1 1 180px; width: auto; max-width: 280px; margin: 0; }
+  & .filters > .grid { flex: 1; }
+
+  /* Cards */
+  & article { border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin-bottom: 14px; }
+  & .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px 24px; }
+  & .grid > * { min-width: 0; }
+  & .right { text-align: right; }
+  & .narrow { max-width: 640px; margin-inline: auto; }
+  & .flash { padding: 14px 20px; border-radius: 15px; background: #f3ead9; margin-bottom: 20px; }
+  & .flash.error { background: #fdeceb; color: #a11212; }
+  & .empty-state { text-align: center; padding: 45px 24px; }
+  & .badge, & .badge-intro { display: inline-block; padding: 3px 9px; border-radius: 10px; background: var(--soft); font-size: 12px; white-space: nowrap; }
+  & .badge-warn { background: #fff0eb; color: #a83200; }
+  & .badge-success { background: #eef5e3; color: #3d6309; }
+  & .badge-intro { background: #f3ead9; }
+
+  /* Fourteen-day strip */
+  & .date-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 -15px 18px; padding: 4px 15px 10px; scrollbar-width: thin; }
+  & .date-pill { flex: 1 0 58px; display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 20px; background: var(--soft); text-decoration: none; }
+  & .date-pill.active { background: var(--ink); color: #fff; }
+  & .date-pill.is-empty:not(.active) { background: transparent; color: #767676; }
+  & .date-pill-weekday { font-size: 12px; text-transform: uppercase; }
+  & .date-pill-num { font: 700 22px/1.1 var(--font-heading-large-family, serif); }
+  & .date-pill-count { display: none; }
+
+  /* Schedule: one ruled list per day rather than a stack of cards */
+  & .day-header { margin: 34px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+  & .class-row { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 20px 0; margin: 0; }
+  & .class-row[style] { border-left: 0 !important; }
+  & .class-row > .grid { align-items: center; grid-template-columns: 1fr auto; }
+  & .class-row strong a, & .class-title-row > a { font-weight: 700; font-size: 17px; text-decoration: none; }
+  & .class-row strong a:hover, & .class-title-row > a:hover { text-decoration: underline; }
+  & .class-row .right { display: grid; gap: 8px; justify-items: end; }
+  & .class-card-layout { display: grid; grid-template-columns: 130px 1fr auto; gap: 20px; align-items: center; }
+  & .class-time-main { display: block; font: 700 22px/1.2 var(--font-heading-large-family, serif); font-variant-numeric: tabular-nums; }
+  & .class-duration-pill { color: var(--muted); font-size: 13px; }
+  & :is(.class-title-row, .class-meta-row, .class-meta-strip) { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  & .class-meta-row { margin-top: 4px; color: var(--muted); font-size: 13px; }
+  & .class-meta-strip { margin-bottom: 18px; }
+  & .avatar-initials, & .capacity-bar { display: none; }
+  & .class-action-col { display: flex; align-items: center; gap: 18px; }
+  & .capacity-label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  & .capacity-label.is-low { color: #a83200; }
+  & .class-detail-card { max-width: 760px; margin-inline: auto; border-top: 1px solid var(--line) !important; }
+  & .slim-row { margin: 8px 0 0; }
+
+  /* Passes */
+  & .pricing-section { margin-bottom: 40px; }
+  & .pricing-section-header { margin-bottom: 16px; }
+  & .pricing-section-header h3 { margin-bottom: 2px; }
+  & .pricing-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  & .pricing-card { margin: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  & .pricing-card.is-featured { background: #faf6ee; border-color: #e5d8c0; }
+  & .pricing-card-badges { min-height: 26px; }
+  & .pricing-amount { font: 700 32px/1.2 var(--font-heading-large-family, serif); }
+  & :is(.pricing-per-class, .pricing-meta, .pricing-period) { color: var(--muted); font-size: 13px; }
+  & .checkout-drawer { margin: 0; }
+  & .checkout-drawer button { width: 100%; margin-top: 10px; }
+
+  /* My bookings */
+  & .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 30px; }
+  & .kpi-card { display: grid; gap: 4px; margin: 0; }
+  & .kpi-value { font: 700 32px/1.1 var(--font-heading-large-family, serif); }
+  & :is(.kpi-label, .kpi-sub) { font-size: 13px; color: var(--muted); }
+  & section { margin-bottom: 30px; }
+  & figure { margin: 0; overflow-x: auto; }
+  & table { width: 100%; border-collapse: collapse; }
+  & :is(th, td) { border: 0; text-align: left; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); }
+
+  /* Mat picker */
+  & .spot-legend { display: flex; gap: 16px; font-size: 13px; margin-bottom: 10px; }
+  & .spot-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--ink); vertical-align: -2px; }
+  & .spot-swatch.is-selected { background: var(--ink); }
+  & .spot-swatch.is-taken { background: var(--line); border-color: var(--line); }
+  & .spot-stage { text-align: center; padding: 8px; background: var(--soft); border-radius: 10px; margin-bottom: 10px; font-size: 13px; }
+  & .spot-grid { display: grid; gap: 8px; overflow-x: auto; }
+  & .spot-cell { margin: 0; cursor: pointer; }
+  & .spot-cell input { position: absolute; opacity: 0; }
+  & .spot-card { display: grid; justify-items: center; padding: 10px 4px; border: 1px solid var(--ink); border-radius: 10px; }
+  & .spot-cell input:checked + .spot-card { background: var(--ink); color: #fff; & small { color: #fff; } }
+  & .spot-cell input:focus-visible + .spot-card { outline: 2px solid var(--ink); outline-offset: 2px; }
+  & .spot-cell.taken { cursor: not-allowed; & .spot-card { background: var(--soft); border-color: var(--line); color: #767676; } }
+
+  & .yo-credit { margin: 60px 0 0; }
+}
+
+@media (min-width: 577px) { .yo-app { padding-inline: 30px; } }
+
+@media (max-width: 700px) {
+  .yo-app {
+    & .class-card-layout { grid-template-columns: 1fr; gap: 10px; }
+    & .class-time-col { display: flex; align-items: baseline; gap: 10px; }
+    & .class-action-col { justify-content: space-between; }
+    & .class-row > .grid { grid-template-columns: 1fr; }
+    & .class-row .right { justify-items: start; text-align: left; }
+    & form > button[type="submit"] { width: 100%; }
+    & article { padding: 20px 16px; }
+    & .class-row { padding: 18px 0; }
+  }
+}

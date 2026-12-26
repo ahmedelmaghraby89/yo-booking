@@ -34,7 +34,7 @@
 <nav class="date-strip" aria-label="Filter schedule by day">
   <a href="<%= buildScheduleUrl('') %>" class="date-pill <%= !filterDay ? 'active' : '' %>">
     <span class="date-pill-weekday">Next</span>
-    <span class="date-pill-num">14d</span>
+    <span class="date-pill-num"><%= typeof shell !== 'undefined' && shell ? 'All' : '14d' %></span>
     <span class="date-pill-count"><%= typeof allCount === 'number' ? allCount : instances.length %></span>
   </a>
   <% if (typeof days !== 'undefined' && Array.isArray(days)) { %>

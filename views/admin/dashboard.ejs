@@ -94,7 +94,7 @@
       <article class="slim-row">
         <%= p.client_name || 'Unknown' %> · <%= fmtMoney(p.amount_cents) %> <small>(<%= p.what %>)</small>
         <form method="post" action="/admin/payments/<%= p.id %>/paid" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <select name="method" class="slim-select"><option value="cash">cash</option><option value="fps">FPS</option><option value="other">other</option></select>
+          <select name="method" class="slim-select"><option value="cash">cash</option><option value="fps"><%= transferLabel %></option><option value="other">other</option></select>
           <button class="slim">Mark paid</button>
         </form>
       </article>
@@ -125,7 +125,7 @@
         <td>
           <form method="post" action="/admin/fees/<%= f.id %>/resolve" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="status" value="paid">
-            <select name="method" class="slim-select"><option value="cash">cash</option><option value="fps">FPS</option><option value="other">other</option></select>
+            <select name="method" class="slim-select"><option value="cash">cash</option><option value="fps"><%= transferLabel %></option><option value="other">other</option></select>
             <button class="slim">Mark paid</button>
           </form>
           <form method="post" action="/admin/fees/<%= f.id %>/resolve" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">

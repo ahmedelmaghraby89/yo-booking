@@ -158,7 +158,7 @@
         <td class="tabular-nums"><%= fmtDt(p.created_at, { hour: undefined, minute: undefined }) %></td>
         <td><%= p.reference || p.what.replace(/_/g, ' ') %></td>
         <td class="tabular-nums"><%= fmtMoney(p.amount_cents) %></td>
-        <td><%= p.method === 'fps' ? 'FPS' : p.method %></td>
+        <td><%= p.method === 'fps' ? transferLabel : p.method %></td>
         <td><% if (p.status === 'pending') { %><mark><%= p.status %></mark><% } else { %><%= p.status %><% } %></td>
       </tr>
     <% } %>
@@ -201,7 +201,7 @@
       Send me automated class reminders and expiring-pass notices
     </label>
     <label>Phone number
-      <input type="tel" name="phone" value="<%= clientInfo.phone || '' %>" placeholder="+85291234567">
+      <input type="tel" name="phone" value="<%= clientInfo.phone || '' %>" placeholder="+201001234567">
     </label>
     <label>
       <input type="checkbox" name="sms_reminders" value="1" <%= clientInfo.sms_reminders ? 'checked' : '' %>>

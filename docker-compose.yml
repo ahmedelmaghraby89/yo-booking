@@ -9,6 +9,7 @@ services:
     # variables you use. (An `environment:` key with only comments under it is
     # invalid YAML for compose — keep the key commented until you need it.)
     #environment:
+    #  STOREFRONT_URL: https://yo-wellness.myshopify.com
     #  BASE_URL: https://booking.example.com
     #  APP_SECRET: change-me
     #  TOTP_ENCRYPTION_KEY: 64-random-hexadecimal-characters

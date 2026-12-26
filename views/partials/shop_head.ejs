@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> - <%= settings.studio_name || 'Yo Wellness' %></title>
+  <%- shell.head %>
+  <link rel="stylesheet" href="/css/shop.css">
+</head>
+<body class="<%= shell.bodyClass %>">
+<%- shell.header %>
+<main id="MainContent" class="content-for-layout yo-app" tabindex="-1">
+<%
+  const _path = typeof currentPath === 'string' ? currentPath : '';
+  const _tabs = [
+    ['/', 'Schedule', _path === '/' || _path.startsWith('/class/')],
+    ['/workshops', 'Retreats', _path.startsWith('/workshops')],
+    ['/appointments', '1:1 sessions', _path.startsWith('/appointments')],
+    ['/buy', 'Passes', _path.startsWith('/buy')],
+    ['/gift-cards', 'Gift cards', _path.startsWith('/gift-cards')],
+    ['/magic-link', 'My bookings', _path === '/magic-link' || _path.startsWith('/me')],
+  ];
+%>
+<nav class="yo-tabs" aria-label="Booking">
+  <% for (const [href, label, active] of _tabs) { %><a href="<%= href %>"<% if (active) { %> aria-current="page"<% } %>><%= label %></a><% } %>
+</nav>
+<% if (flash) { %><p class="flash" role="alert"><%= flash %></p><% } %>

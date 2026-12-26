@@ -32,16 +32,17 @@ import adminCampaignsRoutes from './routes/admin_campaigns.js';
 import adminSubsRoutes from './routes/admin_subs.js';
 import instructorRoutes from './routes/instructor.js';
 import webhookRoutes from './routes/webhooks.js';
+import { createStorefrontShell } from '../storefront/shell.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALID_HOST_RE = /^(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::\d{1,5})?$/;
 
 /**
  * Build the Express app. Dependencies are injectable for tests:
- * createApp({ db, mailer?, smsService?, stripeService?, env?, now? })
+ * createApp({ db, mailer?, smsService?, stripeService?, storefront?, env?, now? })
  * `now` (clock) is used by the rate limiters so tests can move time.
  */
-export function createApp({ db, mailer, smsService, stripeService, env = process.env, now = Date.now }) {
+export function createApp({ db, mailer, smsService, stripeService, storefront, env = process.env, now = Date.now }) {
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
@@ -76,6 +77,14 @@ export function createApp({ db, mailer, smsService, stripeService, env = process
     },
   };
   app.locals.services = services;
+
+  // With STOREFRONT_URL set, public pages wear the Shopify store's own header
+  // and footer. Staff pages keep the Studio OS layout.
+  const shell = storefront || (env.STOREFRONT_URL ? createStorefrontShell({
+    origin: env.STOREFRONT_URL,
+    page: env.STOREFRONT_PAGE || undefined,
+    cacheFile: path.join(path.dirname(env.DB_PATH || path.join('data', 'studio.db')), 'storefront-shell.json'),
+  }) : null);
 
   // Stripe webhook needs the raw body for signature verification - mount
   // before any body parser.
@@ -124,6 +133,20 @@ export function createApp({ db, mailer, smsService, stripeService, env = process
     maxAge: 30 * 24 * 3600000,
   }));
 
+  // The store's header search asks this site, which asks the store.
+  if (shell) {
+    app.get('/storefront/suggest', async (req, res) => {
+      const query = req.originalUrl.split('?')[1] || '';
+      if (query.length > 1000) return res.sendStatus(414);
+      try {
+        const r = await shell.suggest(query);
+        res.status(r.status).type('html').send(r.body);
+      } catch {
+        res.sendStatus(502);
+      }
+    });
+  }
+
   // View locals: settings + formatting helpers, refreshed per request.
   app.use((req, res, next) => {
     // app_secret signs the session cookie and every magic-link token, so it
@@ -136,6 +159,7 @@ export function createApp({ db, mailer, smsService, stripeService, env = process
     res.locals.studioWebsite = sanitizeHttpUrl(s.studio_website);
     res.locals.tz = s.timezone || 'Asia/Hong_Kong';
     res.locals.currency = s.currency || 'HKD';
+    res.locals.transferLabel = res.locals.currency === 'HKD' ? 'FPS' : 'Bank transfer';
     res.locals.fmtDt = (iso, opts) => formatInTz(res.locals.tz, iso, opts);
     res.locals.fmtMoney = (cents) => new Intl.NumberFormat('en', {
       style: 'currency', currency: res.locals.currency, minimumFractionDigits: 0,
@@ -153,6 +177,7 @@ export function createApp({ db, mailer, smsService, stripeService, env = process
     res.locals.smtpConfigured = services.mailer.smtpConfigured;
     res.locals.smsConfigured = services.sms.twilioConfigured;
     res.locals.demoMode = env.DEMO_MODE === '1';
+    res.locals.sourceUrl = sanitizeHttpUrl(env.SOURCE_URL) || 'https://github.com/Booyaka101/studio-os';
     const rawRef = typeof req.query.ref === 'string' ? req.query.ref.trim().toUpperCase() : '';
     if (rawRef && /^[A-Z0-9-]{4,24}$/.test(rawRef)) {
       req.session.refCode = rawRef;
@@ -249,6 +274,16 @@ export function createApp({ db, mailer, smsService, stripeService, env = process
       return res.redirect('/setup');
     }
     if (done && req.path.startsWith('/setup')) return res.redirect('/');
+    next();
+  });
+
+  const STAFF_PATHS = /^\/(admin|staff|instructor|setup|embed)(\/|$)/;
+  app.use(async (req, res, next) => {
+    if (shell && !STAFF_PATHS.test(req.path)) {
+      // If the store has never been reachable the page still works, in the
+      // plain layout.
+      res.locals.shell = await shell.get().catch(() => null);
+    }
     next();
   });
 

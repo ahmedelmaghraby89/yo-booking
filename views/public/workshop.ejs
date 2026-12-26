@@ -31,7 +31,7 @@
   <% if (!past) { %>
   <form method="post" action="/workshops/<%= workshop.id %>/register"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="grid">
-      <label>Your name <input name="name" value="<%= form.name || '' %>" placeholder="Jane Chan"></label>
+      <label>Your name <input name="name" value="<%= form.name || '' %>" placeholder="Your full name"></label>
       <label>Email <input type="email" name="email" required value="<%= form.email || '' %>" placeholder="you@example.com"></label>
     </div>
     <% if (stripeConfigured && workshop.price_cents > 0 && !full) { %>
@@ -47,7 +47,7 @@
         </label>
       </fieldset>
     <% } %>
-    <details>
+    <details open>
       <summary>Liability waiver (required for first registration)</summary>
       <div class="waiver-box"><%- waiverHtml %></div>
       <label><input type="checkbox" name="waiver_agree" value="1"> I have read and agree to the waiver</label>

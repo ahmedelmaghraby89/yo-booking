@@ -1,4 +1,4 @@
-</main>
+<% if (typeof shell !== 'undefined' && shell) { %><%- include('shop_foot') %><% } else { %></main>
 <footer class="container site-footer">
   <% const _studioWebsite = typeof studioWebsite !== 'undefined' ? studioWebsite : ''; %>
   <small>
@@ -27,3 +27,4 @@ document.addEventListener('keydown', function (e) {
 </script>
 </body>
 </html>
+<% } %>

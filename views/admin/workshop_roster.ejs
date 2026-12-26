@@ -55,7 +55,7 @@
   <summary role="button" class="outline">Add registrant</summary>
   <form method="post" action="/admin/workshops/<%= workshop.id %>/walkin"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="grid">
-      <label>Name <input name="name" placeholder="Jane Chan"></label>
+      <label>Name <input name="name" placeholder="Your full name"></label>
       <label>Email <input type="email" name="email" required placeholder="client@example.com"></label>
       <label>Payment status
         <select name="payment_status">

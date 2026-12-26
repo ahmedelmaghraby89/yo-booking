@@ -4,6 +4,7 @@ import { createUser, establishStaffSession } from '../services/auth.js';
 import { isEmail } from '../lib/email.js';
 
 const TIMEZONES = [
+  'Africa/Cairo',
   'Asia/Hong_Kong', 'Asia/Singapore', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Bangkok',
   'Australia/Sydney', 'Europe/London', 'Europe/Berlin', 'Europe/Paris',
   'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'UTC',
@@ -13,13 +14,20 @@ export default function setupRoutes({ db, now }) {
   const r = Router();
 
   r.get('/', (req, res) => {
-    res.render('setup', { title: 'Setup', timezones: TIMEZONES, error: null, form: {} });
+    res.render('setup', { title: 'Setup', timezones: TIMEZONES, error: null,
+      form: {
+        studio_name: getSetting(db, 'studio_name', ''),
+        timezone: getSetting(db, 'timezone', ''),
+        currency: getSetting(db, 'currency', ''),
+      },
+      hasClasses: db.prepare('SELECT COUNT(*) c FROM class_types').get().c > 0,
+    });
   });
 
   r.post('/', (req, res) => {
     const { studio_name, timezone, currency, email, password, password2, seed_examples } = req.body;
     const form = { studio_name, timezone, currency, email };
-    const fail = (error) => res.status(400).render('setup', { title: 'Setup', timezones: TIMEZONES, error, form });
+    const fail = (error) => res.status(400).render('setup', { title: 'Setup', timezones: TIMEZONES, error, form, hasClasses: true });
 
     if (!studio_name || !studio_name.trim()) return fail('Studio name is required.');
     if (!isEmail(email)) return fail('A valid owner email is required.');

@@ -16,6 +16,7 @@ COPY src ./src
 COPY views ./views
 COPY public ./public
 COPY scripts ./scripts
+COPY storefront ./storefront
 
 # SQLite database + email outbox live here - mount a volume to persist.
 ENV DB_PATH=/app/data/studio.db

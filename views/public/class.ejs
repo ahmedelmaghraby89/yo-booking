@@ -41,7 +41,7 @@
   <div class="class-booking-panel">
     <form method="post" action="/class/<%= inst.id %>/book"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="grid">
-        <label>Your name <input name="name" value="<%= form.name || '' %>" placeholder="Jane Chan"></label>
+        <label>Your name <input name="name" value="<%= form.name || '' %>" placeholder="Your full name"></label>
         <label>Email <input type="email" name="email" required value="<%= form.email || '' %>" placeholder="you@example.com"></label>
       </div>
       <label>Referral code (optional)
@@ -89,14 +89,14 @@
           </label>
           <label>
             <input type="radio" name="pay_mode" value="manual" <%= form.pay_mode !== 'online' ? 'checked' : '' %>>
-            Pay at studio (cash / FPS) - <%= fmtMoney(inst.drop_in_price_cents) %>
+            Pay at studio (cash or <%= transferLabel === 'FPS' ? 'FPS' : 'bank transfer' %>) - <%= fmtMoney(inst.drop_in_price_cents) %>
           </label>
           <label>Promo code (optional, for drop-in)
             <input type="text" name="promo_code" value="<%= form.promo_code || '' %>" placeholder="PROMO10">
           </label>
         </fieldset>
       <% } %>
-      <details>
+      <details open>
         <summary>Liability waiver (required for first booking)</summary>
         <div class="waiver-box"><%- waiverHtml %></div>
         <label><input type="checkbox" name="waiver_agree" value="1"> I have read and agree to the waiver</label>

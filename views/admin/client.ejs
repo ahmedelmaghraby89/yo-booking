@@ -79,7 +79,7 @@
           <label>Expires on <input type="date" name="expires_on"></label>
           <label>Price paid <input type="number" name="price" step="0.01" min="0" value="0"></label>
           <label>Method
-            <select name="method"><option value="cash">cash</option><option value="fps">FPS</option><option value="other">other</option></select>
+            <select name="method"><option value="cash">cash</option><option value="fps"><%= transferLabel %></option><option value="other">other</option></select>
           </label>
         </div>
         <label><input type="checkbox" name="record_payment" value="1" checked> Record payment too</label>
@@ -105,7 +105,7 @@
           <label>Credits/month <input type="number" name="credits_per_month" min="1" placeholder="8"></label>
         </div>
         <label><input type="checkbox" name="record_payment" value="1"> Record first payment (plan price)</label>
-        <label>Method <select name="method"><option value="cash">cash</option><option value="fps">FPS</option><option value="other">other</option></select></label>
+        <label>Method <select name="method"><option value="cash">cash</option><option value="fps"><%= transferLabel %></option><option value="other">other</option></select></label>
         <button class="slim">Add membership</button>
       </form>
     </details>
@@ -118,7 +118,7 @@
             <select name="what"><option value="drop_in">drop-in</option><option value="pack">pack</option><option value="membership">membership</option></select>
           </label>
           <label>Method
-            <select name="method"><option value="cash">cash</option><option value="fps">FPS</option><option value="stripe">stripe</option><option value="other">other</option></select>
+            <select name="method"><option value="cash">cash</option><option value="fps"><%= transferLabel %></option><option value="stripe">stripe</option><option value="other">other</option></select>
           </label>
         </div>
         <label>Reference <input name="reference"></label>
@@ -241,7 +241,7 @@
         <td>
           <form method="post" action="/admin/fees/<%= f.id %>/resolve" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="status" value="paid">
-            <select name="method" class="slim-select"><option value="cash">cash</option><option value="fps">FPS</option><option value="other">other</option></select>
+            <select name="method" class="slim-select"><option value="cash">cash</option><option value="fps"><%= transferLabel %></option><option value="other">other</option></select>
             <button class="slim">Mark paid</button>
           </form>
           <form method="post" action="/admin/fees/<%= f.id %>/resolve" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">

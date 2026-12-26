@@ -17,7 +17,7 @@
     <p>Your gift card reservation for <strong><%= fmtMoney(pendingCard.initial_cents) %></strong> is created with reference code:</p>
     <p><code style="font-size:1.15rem;"><%= pendingCard.code %></code></p>
     <ol>
-      <li>Complete payment at the studio (cash / FPS / bank transfer) and mention code <strong><%= pendingCard.code %></strong>.</li>
+      <li>Complete payment at the studio (cash or bank transfer) and mention code <strong><%= pendingCard.code %></strong>.</li>
       <li>Staff will activate your gift card right away<%= pendingCard.recipient_email ? ` and email it to ${pendingCard.recipient_email}` : '' %>.</li>
     </ol>
   </article>

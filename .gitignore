@@ -2,6 +2,7 @@ node_modules/
 data/*.db
 data/*.db-*
 data/outbox/
+data/storefront-shell.json
 .env
 *.log
 
