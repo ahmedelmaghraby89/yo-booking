@@ -171,6 +171,9 @@
   & .spot-cell input:focus-visible + .spot-card { outline: 2px solid var(--ink); outline-offset: 2px; }
   & .spot-cell.taken { cursor: not-allowed; & .spot-card { background: var(--soft); border-color: var(--line); color: #767676; } }
 
+  & a.instapay { display: inline-flex; align-items: center; gap: 12px; background: #4b0a6e; border-color: #4b0a6e; color: #fff; }
+  & a.instapay:hover { background: #38074f; border-color: #38074f; }
+  & a.instapay img { width: 52px; height: 22px; padding: 3px 6px; box-sizing: content-box; background: #fff; border-radius: 6px; margin: -4px 0 -4px -10px; }
   & button.whatsapp { display: inline-flex; align-items: center; gap: 10px; background: #25d366; border-color: #25d366; color: #06301a; }
   & button.whatsapp:hover { background: #1fbd5a; border-color: #1fbd5a; }
   & form + p { margin-top: 16px; }

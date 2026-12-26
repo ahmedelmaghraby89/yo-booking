@@ -150,7 +150,7 @@ test('with a payment link saved, the pay page leads with a button that opens it'
   const ctx = make({ ...INSTAPAY, instapay_link: 'https://ipn.eg/S/studio/instapay/abc' });
   const { v, t } = await bookClass(ctx);
   const { text } = await v.a.get(`/pay/${t.token}`);
-  assert.match(text, /<a href="https:\/\/ipn\.eg\/S\/studio\/instapay\/abc" role="button"[^>]*>Pay /);
+  assert.match(text, /<a href="https:\/\/ipn\.eg\/S\/studio\/instapay\/abc" role="button"[^>]*><img [^>]*>Pay /);
   assert.match(text, /studio@instapay/);
 });
 

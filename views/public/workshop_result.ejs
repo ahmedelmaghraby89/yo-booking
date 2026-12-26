@@ -17,7 +17,7 @@
       <% } %>
     </p>
   <% } %>
-  <% if (payUrl) { %><p><a href="<%= payUrl %>" role="button">Pay with InstaPay</a></p><% } %>
+  <% if (payUrl) { %><p><a href="<%= payUrl %>" role="button" class="instapay"><img src="/img/instapay.png" alt="" width="52" height="22">Pay with InstaPay</a></p><% } %>
   <p>
     <% if (icsUrl) { %><a href="<%= icsUrl %>" role="button" class="outline">Add to calendar (.ics)</a><% } %>
     <% if (magicUrl) { %><a href="<%= magicUrl %>" role="button" class="outline">My account</a><% } %>

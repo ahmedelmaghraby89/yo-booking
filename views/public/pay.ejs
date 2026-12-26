@@ -20,7 +20,7 @@
     <% } %>
     <% if (link) { %>
       <h3>1. Pay</h3>
-      <p><a href="<%= link %>" role="button" target="_blank" rel="noopener noreferrer">Pay <%= fmtMoney(amountCents) %> on InstaPay</a></p>
+      <p><a href="<%= link %>" role="button" target="_blank" rel="noopener noreferrer" class="instapay"><img src="/img/instapay.png" alt="" width="52" height="22">Pay <%= fmtMoney(amountCents) %> on InstaPay</a></p>
       <p><small>This opens InstaPay on your phone. Enter <strong><%= fmtMoney(amountCents) %></strong> if it asks for the amount. Button not working? Send it to <span style="user-select:all"><%= address %></span>.</small></p>
       <h3>2. Confirm</h3>
       <p><%= whatsapp ? 'Take a screenshot of the InstaPay receipt, then come back here and send it to us.' : 'Come back here and enter the reference number from your InstaPay receipt.' %></p>
