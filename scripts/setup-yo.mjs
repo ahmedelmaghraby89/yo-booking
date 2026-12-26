@@ -1,6 +1,7 @@
 // Fills in what the Yo Wellness site already says about the studio. It creates
 // no login: open /setup afterwards to choose the owner email and password.
 // Capacity and prices aren't published, so set them in Admin before opening.
+import { whatsappNumber } from '../src/services/instapay.js';
 import { openDb, getSetting, setSetting } from '../src/db/index.js';
 
 const db = openDb();
@@ -16,6 +17,7 @@ if (getSetting(db, 'setup_complete', '0') === '1' || db.prepare('SELECT 1 FROM c
     studio_website: 'https://yo-wellness.myshopify.com',
     instapay_address: process.env.INSTAPAY_ADDRESS || '',
     instapay_link: process.env.INSTAPAY_LINK || '',
+    whatsapp_number: whatsappNumber(process.env.WHATSAPP_NUMBER) || '',
   };
   for (const [k, v] of Object.entries(settings)) setSetting(db, k, v);
   db.prepare('INSERT INTO instructors (name) VALUES (?)').run('Yomna');

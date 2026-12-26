@@ -1,6 +1,14 @@
+<% if (whatsapp) { %>
+<form method="post" action="/pay/<%= t.token %>" target="_blank"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="via" value="whatsapp">
+  <button>Send screenshot on WhatsApp</button>
+</form>
+<p><small>WhatsApp opens with your booking details written for you. Attach the screenshot and send. Your payment code is <strong><%= code %></strong>.</small></p>
+<% } else { %>
 <form method="post" action="/pay/<%= t.token %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>InstaPay reference number
     <input name="reference" required minlength="4" maxlength="80" autocomplete="off">
   </label>
   <button>I've sent the money</button>
 </form>
+<% } %>

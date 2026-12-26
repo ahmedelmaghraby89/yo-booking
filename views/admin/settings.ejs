@@ -44,13 +44,16 @@
   </label>
   <fieldset>
     <legend><strong>InstaPay</strong></legend>
-    <p><small>Clients send money to this address and enter their reference. You confirm each one on the dashboard. Leave the address empty to turn it off.</small></p>
+    <p><small>Clients send money to this address, then send you the screenshot on WhatsApp. Without a WhatsApp number they enter the reference number instead. You confirm each one on the dashboard. Leave the address empty to turn it off.</small></p>
     <div class="grid">
       <label>InstaPay address
         <input name="instapay_address" value="<%= settings.instapay_address || '' %>" placeholder="yourname@instapay">
       </label>
       <label>Payment link from the InstaPay app (optional)
         <input type="url" name="instapay_link" value="<%= settings.instapay_link || '' %>" placeholder="https://">
+      </label>
+      <label>WhatsApp number for screenshots
+        <input type="tel" name="whatsapp_number" value="<%= settings.whatsapp_number ? '+' + settings.whatsapp_number : '' %>" placeholder="+20 10 1234 5678">
       </label>
     </div>
   </fieldset>

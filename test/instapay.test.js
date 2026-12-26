@@ -153,3 +153,27 @@ test('with a payment link saved, the pay page leads with a button that opens it'
   assert.match(text, /<a href="https:\/\/ipn\.eg\/S\/studio\/instapay\/abc" role="button"[^>]*>Pay /);
   assert.match(text, /studio@instapay/);
 });
+
+test('with a WhatsApp number, one tap opens the chat and puts the payment on the dashboard', async () => {
+  const ctx = make({ ...INSTAPAY, whatsapp_number: '201012345678' });
+  const { v, t } = await bookClass(ctx);
+  const url = `/pay/${t.token}`;
+  assert.match((await v.a.get(url)).text, /Send screenshot on WhatsApp/);
+  const res = await v.post(url, url, { via: 'whatsapp' });
+  assert.equal(res.status, 303);
+  const to = new URL(res.headers.location);
+  assert.equal(to.origin + to.pathname, 'https://wa.me/201012345678');
+  assert.match(to.searchParams.get('text'), new RegExp(`150[\\s\\S]*Yoga[\\s\\S]*YO-${t.id}[\\s\\S]*a@t\\.test`));
+  assert.equal(ctx.db.prepare('SELECT status FROM payments').pluck().get(), 'pending');
+  const s = await admin(ctx.app);
+  assert.match((await s.a.get('/admin')).text, new RegExp(`WhatsApp YO-${t.id}`));
+  await s.post(`/admin/transfers/${t.id}/confirm`);
+  assert.equal(ctx.db.prepare('SELECT status FROM payments').pluck().get(), 'paid');
+  assert.equal((await v.post('/gift-cards', url, { via: 'whatsapp' })).headers.location, url);
+});
+
+test('WhatsApp numbers are stored with their country code', async () => {
+  const { whatsappNumber } = await import('../src/services/instapay.js');
+  for (const n of ['01012345678', '+20 10 1234 5678', '0020-1012345678']) assert.equal(whatsappNumber(n), '201012345678');
+  for (const n of ['', '12345', 'call me', '01012345678x']) assert.equal(whatsappNumber(n), null);
+});

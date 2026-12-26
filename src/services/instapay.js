@@ -10,6 +10,16 @@ import { markWorkshopRegistration } from './workshops.js';
 import { markAppointmentStatus } from './appointments.js';
 import { activatePendingGiftCard } from './giftcards.js';
 
+/** Short code a client's WhatsApp message carries, so staff can match it to the dashboard. */
+export const paymentCode = (t) => `YO-${t.id}`;
+
+/** Digits only with country code, as wa.me needs. Egyptian mobiles may be typed as 01... Returns null if unusable. */
+export function whatsappNumber(raw) {
+  let d = String(raw || '').replace(/[\s()+.-]/g, '').replace(/^00/, '');
+  if (/^01\d{9}$/.test(d)) d = `2${d}`;
+  return /^[1-9]\d{9,14}$/.test(d) ? d : null;
+}
+
 export const instapayEnabled = (db) => Boolean(getSetting(db, 'instapay_address', ''));
 
 /** One transfer per booking, registration, appointment or card. Purchases of a pass get a new one each time. */

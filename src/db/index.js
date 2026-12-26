@@ -52,6 +52,7 @@ const DEFAULT_SETTINGS = {
   referral_reward_credits: '1',
   instapay_address: '',
   instapay_link: '',
+  whatsapp_number: '',
   auto_welcome_enabled: '1',
   auto_winback_enabled: '1',
   auto_winback_days: '21',

@@ -8,25 +8,26 @@
   <% } else if (state === 'gone') { %>
     <p class="flash" role="status">This booking was cancelled, so there is nothing to pay. If you already sent the money, please contact us.</p>
   <% } else if (t.status === 'submitted') { %>
-    <p class="flash" role="status">Thanks! We have your reference <strong><%= t.reference %></strong> and will confirm once we see the transfer.</p>
+    <% const byWhatsapp = t.reference.startsWith('WhatsApp '); %>
+    <p class="flash" role="status"><% if (byWhatsapp) { %>Thanks! We'll confirm your payment once we've checked your WhatsApp screenshot.<% } else { %>Thanks! We have your reference <strong><%= t.reference %></strong> and will confirm once we see the transfer.<% } %></p>
     <details>
-      <summary>Entered the wrong reference?</summary>
+      <summary><%= byWhatsapp ? "Didn't send the screenshot yet?" : 'Entered the wrong reference?' %></summary>
       <%- include('../partials/pay_form') %>
     </details>
   <% } else { %>
     <% if (t.status === 'rejected') { %>
-      <p class="flash error" role="alert">We couldn't find a transfer with reference <strong><%= t.reference %></strong>. Please check it and send it again.</p>
+      <p class="flash error" role="alert">We couldn't find your transfer (<%= t.reference %>). Please check your payment and send it again.</p>
     <% } %>
     <% if (link) { %>
       <h3>1. Pay</h3>
       <p><a href="<%= link %>" role="button" target="_blank" rel="noopener noreferrer">Pay <%= fmtMoney(amountCents) %> on InstaPay</a></p>
       <p><small>This opens InstaPay on your phone. Enter <strong><%= fmtMoney(amountCents) %></strong> if it asks for the amount. Button not working? Send it to <span style="user-select:all"><%= address %></span>.</small></p>
       <h3>2. Confirm</h3>
-      <p>Come back here and enter the reference number from your InstaPay receipt.</p>
+      <p><%= whatsapp ? 'Take a screenshot of the InstaPay receipt, then come back here and send it to us.' : 'Come back here and enter the reference number from your InstaPay receipt.' %></p>
     <% } else { %>
       <ol>
         <li>Send <strong><%= fmtMoney(amountCents) %></strong> on InstaPay to <code style="user-select:all"><%= address %></code></li>
-        <li>Enter the reference number from your InstaPay receipt below.</li>
+        <li><%= whatsapp ? 'Send us a screenshot of the InstaPay receipt.' : 'Enter the reference number from your InstaPay receipt below.' %></li>
       </ol>
     <% } %>
     <%- include('../partials/pay_form') %>

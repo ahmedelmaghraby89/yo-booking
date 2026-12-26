@@ -24,7 +24,7 @@ import {
   classUtilizationReport, clientTimeline, tableExists,
 } from '../services/analytics.js';
 import { buildSparklineSvg, buildBarChartSvg, buildHorizontalBarsSvg } from '../lib/charts.js';
-import { confirmTransfer, rejectTransfer, submittedTransfers } from '../services/instapay.js';
+import { confirmTransfer, rejectTransfer, submittedTransfers, whatsappNumber } from '../services/instapay.js';
 import { sendGiftCardRecipientEmail } from '../services/giftcards.js';
 import { withBrandedHtml } from '../lib/branding.js';
 import { pendingFees, resolveFee } from '../services/fees.js';
@@ -1105,7 +1105,7 @@ export default function adminRoutes(services) {
       audit(db, who(req), 'instapay_reject', `transfer:${t.id}`);
       if (req.body.close !== '1') {
         emailAboutTransfer(req, t, 'We could not find your InstaPay transfer',
-          `We couldn't find a transfer with reference ${t.reference} for ${t.label}. Please check the reference and send it again.`);
+          `We couldn't find your InstaPay transfer (${t.reference}) for ${t.label}. Please check your payment and send it again.`);
       }
     }
     res.redirect('/admin#transfers');
@@ -1424,6 +1424,12 @@ export default function adminRoutes(services) {
       const link = String(b.instapay_link).trim();
       if (!link || (link.startsWith('https://') && sanitizeHttpUrl(link))) setSetting(db, 'instapay_link', link);
       else errors.push('InstaPay link must start with https://, not saved.');
+    }
+    if (b.whatsapp_number !== undefined) {
+      const raw = String(b.whatsapp_number).trim();
+      if (!raw) setSetting(db, 'whatsapp_number', '');
+      else if (whatsappNumber(raw)) setSetting(db, 'whatsapp_number', whatsappNumber(raw));
+      else errors.push('WhatsApp number must include the country code, like +20 10 1234 5678, not saved.');
     }
     if (b.logo_url !== undefined) {
       const rawLogo = String(b.logo_url).trim();
