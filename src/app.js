@@ -179,6 +179,7 @@ export function createApp({ db, mailer, smsService, stripeService, storefront, e
     res.locals.smtpConfigured = services.mailer.smtpConfigured;
     res.locals.smsConfigured = services.sms.twilioConfigured;
     res.locals.demoMode = env.DEMO_MODE === '1';
+    res.locals.previewMode = env.PREVIEW_MODE === '1';
     res.locals.sourceUrl = sanitizeHttpUrl(env.SOURCE_URL) || 'https://github.com/ahmedelmaghraby89/yo-booking';
     const rawRef = typeof req.query.ref === 'string' ? req.query.ref.trim().toUpperCase() : '';
     if (rawRef && /^[A-Z0-9-]{4,24}$/.test(rawRef)) {

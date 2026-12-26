@@ -9,6 +9,8 @@ import { generateInstances } from './services/schedule.js';
 import { startReminderScheduler } from './services/reminders.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Render tells each service its own public address.
+if (!process.env.BASE_URL && process.env.RENDER_EXTERNAL_URL) process.env.BASE_URL = process.env.RENDER_EXTERNAL_URL;
 const demoMode = process.env.DEMO_MODE === '1';
 
 if (demoMode) {
@@ -22,6 +24,13 @@ if (demoMode) {
       stdio: 'inherit',
     });
   }
+}
+
+if (process.env.PREVIEW_MODE === '1') {
+  const probe = openDb();
+  const ready = getSetting(probe, 'setup_complete', '0') === '1';
+  probe.close();
+  if (!ready) execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'preview.mjs')], { stdio: 'inherit' });
 }
 
 const db = openDb();

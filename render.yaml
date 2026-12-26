@@ -1,0 +1,22 @@
+# A free test site on Render. Free instances lose their files whenever they
+# sleep or redeploy, so this runs in preview mode: sample data is reloaded on
+# every start. Don't take real bookings on it.
+services:
+  - type: web
+    name: yo-wellness-booking
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /
+    envVars:
+      - key: PREVIEW_MODE
+        value: "1"
+      - key: STOREFRONT_URL
+        value: https://yo-wellness.myshopify.com
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PREVIEW_OWNER_PASSWORD
+        generateValue: true
+      - key: APP_SECRET
+        generateValue: true

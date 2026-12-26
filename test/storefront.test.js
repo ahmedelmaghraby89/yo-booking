@@ -27,3 +27,12 @@ test('booking still works when the shop has never been reachable', async () => {
   assert.equal(res.status, 200);
   assert.match(res.text, /site-nav/);
 });
+
+test('a preview site says its bookings are not real; a real one does not', async () => {
+  for (const [env, says] of [[{ PREVIEW_MODE: '1' }, true], [{}, false]]) {
+    const db = openDb(':memory:');
+    setSetting(db, 'setup_complete', '1');
+    const { text } = await request(createApp({ db, env, storefront: { get: async () => shell } })).get('/');
+    assert.equal(/Test site/.test(text), says);
+  }
+});
