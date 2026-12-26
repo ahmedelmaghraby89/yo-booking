@@ -16,6 +16,11 @@ services:
         value: https://yo-wellness.myshopify.com
       - key: TRUST_PROXY
         value: "1"
+      # Set these two in the Render dashboard; they stay out of the repository.
+      - key: INSTAPAY_ADDRESS
+        sync: false
+      - key: INSTAPAY_LINK
+        sync: false
       - key: PREVIEW_OWNER_PASSWORD
         generateValue: true
       - key: APP_SECRET

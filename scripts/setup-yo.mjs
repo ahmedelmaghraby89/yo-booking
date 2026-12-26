@@ -14,6 +14,8 @@ if (getSetting(db, 'setup_complete', '0') === '1' || db.prepare('SELECT 1 FROM c
     currency: 'EGP',
     brand_color: '#333333',
     studio_website: 'https://yo-wellness.myshopify.com',
+    instapay_address: process.env.INSTAPAY_ADDRESS || '',
+    instapay_link: process.env.INSTAPAY_LINK || '',
   };
   for (const [k, v] of Object.entries(settings)) setSetting(db, k, v);
   db.prepare('INSERT INTO instructors (name) VALUES (?)').run('Yomna');
