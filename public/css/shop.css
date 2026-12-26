@@ -171,6 +171,8 @@
   & .spot-cell input:focus-visible + .spot-card { outline: 2px solid var(--ink); outline-offset: 2px; }
   & .spot-cell.taken { cursor: not-allowed; & .spot-card { background: var(--soft); border-color: var(--line); color: #767676; } }
 
+  & button.whatsapp { display: inline-flex; align-items: center; gap: 10px; background: #25d366; border-color: #25d366; color: #06301a; }
+  & button.whatsapp:hover { background: #1fbd5a; border-color: #1fbd5a; }
   & form + p { margin-top: 16px; }
   & .yo-credit { margin: 60px 0 0; }
 }
