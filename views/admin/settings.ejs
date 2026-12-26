@@ -43,6 +43,18 @@
     <textarea name="waiver_markdown" rows="8"><%= settings.waiver_markdown %></textarea>
   </label>
   <fieldset>
+    <legend><strong>InstaPay</strong></legend>
+    <p><small>Clients send money to this address and enter their reference. You confirm each one on the dashboard. Leave the address empty to turn it off.</small></p>
+    <div class="grid">
+      <label>InstaPay address
+        <input name="instapay_address" value="<%= settings.instapay_address || '' %>" placeholder="yourname@instapay">
+      </label>
+      <label>Payment link from the InstaPay app (optional)
+        <input type="url" name="instapay_link" value="<%= settings.instapay_link || '' %>" placeholder="https://">
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
     <legend><strong>Branding</strong></legend>
     <div class="grid">
       <label>Brand color

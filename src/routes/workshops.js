@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { marked } from 'marked';
+import { createTransfer } from '../services/instapay.js';
 import { getSetting, audit } from '../db/index.js';
 import { getWorkshop, listWorkshops, registerWorkshop, cancelWorkshopRegistration, WorkshopError } from '../services/workshops.js';
 import { makeMagicToken } from '../services/auth.js';
@@ -140,6 +141,11 @@ export default function workshopsRoutes(services) {
       let paymentNote = 'Pay at studio';
       if (workshop.price_cents === 0) paymentNote = 'Free (complimentary)';
       else if (wantsOnline) paymentNote = 'Online payment (Stripe)';
+      const transfer = !wantsOnline && !result.waitlisted ? createTransfer(db, {
+        kind: 'workshop', refId: result.registration.id, email: result.client.email,
+        label: `${workshop.title}, ${when}`, amountCents: result.registration.amount_cents,
+      }) : null;
+      if (transfer) paymentNote = `Pay at the studio, or by InstaPay: ${baseUrl}/pay/${transfer.token}`;
 
       const baseTpl = result.waitlisted
         ? emails.workshopWaitlisted({
@@ -190,6 +196,7 @@ export default function workshopsRoutes(services) {
         workshop: result.workshop,
         result,
         waitlistPosition,
+        payUrl: transfer && `/pay/${transfer.token}`,
         magicUrl: mailer.smtpConfigured ? null : magicUrl,
         icsUrl: result.waitlisted ? null : `/workshops/${workshop.id}.ics`,
       });

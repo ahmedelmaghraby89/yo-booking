@@ -89,7 +89,7 @@
           </label>
           <label>
             <input type="radio" name="pay_mode" value="manual" <%= form.pay_mode !== 'online' ? 'checked' : '' %>>
-            Pay at studio (cash or <%= transferLabel === 'FPS' ? 'FPS' : 'bank transfer' %>) - <%= fmtMoney(inst.drop_in_price_cents) %>
+            Pay at studio (cash or <%= transferText %>) - <%= fmtMoney(inst.drop_in_price_cents) %>
           </label>
           <label>Promo code (optional, for drop-in)
             <input type="text" name="promo_code" value="<%= form.promo_code || '' %>" placeholder="PROMO10">

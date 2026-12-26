@@ -1,0 +1,29 @@
+<%- include('../partials/head', { adminNav: false }) %>
+<article class="narrow">
+  <h2>Pay with InstaPay</h2>
+  <p><strong><%= t.label %></strong><br><%= fmtMoney(amountCents) %></p>
+  <% if (error) { %><p class="flash error" role="alert"><%= error %></p><% } %>
+  <% if (state === 'paid') { %>
+    <p class="flash" role="status">Payment received. Thank you!</p>
+  <% } else if (state === 'gone') { %>
+    <p class="flash" role="status">This booking was cancelled, so there is nothing to pay. If you already sent the money, please contact us.</p>
+  <% } else if (t.status === 'submitted') { %>
+    <p class="flash" role="status">Thanks! We have your reference <strong><%= t.reference %></strong> and will confirm once we see the transfer.</p>
+    <details>
+      <summary>Entered the wrong reference?</summary>
+      <%- include('../partials/pay_form') %>
+    </details>
+  <% } else { %>
+    <% if (t.status === 'rejected') { %>
+      <p class="flash error" role="alert">We couldn't find a transfer with reference <strong><%= t.reference %></strong>. Please check it and send it again.</p>
+    <% } %>
+    <ol>
+      <li>Send <strong><%= fmtMoney(amountCents) %></strong> on InstaPay to <code style="user-select:all"><%= address %></code></li>
+      <li>Enter the reference number from your InstaPay receipt below.</li>
+    </ol>
+    <% if (link) { %><p><a href="<%= link %>" role="button" target="_blank" rel="noopener noreferrer">Open InstaPay</a></p><% } %>
+    <%- include('../partials/pay_form') %>
+    <p><small>Prefer cash? You can pay at the studio instead. Just mention <%= t.email %>.</small></p>
+  <% } %>
+</article>
+<%- include('../partials/foot') %>

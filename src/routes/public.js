@@ -12,6 +12,7 @@ import { applyReferral, rewardReferralIfEligible } from '../services/growth.js';
 import { makeMagicToken } from '../services/auth.js';
 import { emails } from '../services/mailer.js';
 import { isEmail } from '../lib/email.js';
+import { createTransfer } from '../services/instapay.js';
 import { buildBookingIcs } from '../lib/ics.js';
 import { withBrandedHtml, renderSafeMarkdown } from '../lib/branding.js';
 
@@ -201,7 +202,14 @@ export default function publicRoutes(services) {
       const magicUrl = `${baseUrl}/me?token=${token}`;
       const when = res.locals.fmtDt(inst.starts_at);
       const studio = getSetting(db, 'studio_name', 'the studio');
-      const paidWithLabel = goOnline ? 'drop in online' : result.booking.paid_with.replace(/_/g, ' ');
+      const dueAmountCents = result.promoResult ? result.promoResult.finalCents : inst.drop_in_price_cents;
+      const transfer = !goOnline && result.paymentId ? createTransfer(db, {
+        kind: 'drop_in', refId: result.booking.id, email: result.client.email,
+        label: `${inst.class_name}, ${when}`, amountCents: dueAmountCents,
+      }) : null;
+      const paidWithLabel = goOnline ? 'drop in online'
+        : transfer ? `at the studio, or by InstaPay: ${baseUrl}/pay/${transfer.token}`
+          : result.booking.paid_with.replace(/_/g, ' ');
       const baseTpl = result.waitlisted
         ? emails.waitlisted({ studio, clientName: result.client.name, className: inst.class_name, when, magicUrl })
         : emails.bookingConfirmation({
@@ -228,8 +236,6 @@ export default function publicRoutes(services) {
            AND (created_at < ? OR (created_at = ? AND id <= ?))`
       ).get(inst.id, b.created_at, b.created_at, b.id).c : null;
 
-      const dueAmountCents = result.promoResult ? result.promoResult.finalCents : inst.drop_in_price_cents;
-
       // Booking needs nothing but an email, so the link can't go on screen when
       // it can go to the inbox: anyone who knows a client's address could book
       // a class in their name and walk off with their self-service link.
@@ -238,6 +244,7 @@ export default function publicRoutes(services) {
         inst,
         result,
         dueAmountCents,
+        payUrl: transfer && `/pay/${transfer.token}`,
         magicUrl: mailer.smtpConfigured ? null : magicUrl,
         icsUrl: (!mailer.smtpConfigured && !result.waitlisted)
           ? `/me/booking/${result.booking.id}.ics?token=${encodeURIComponent(token)}`
@@ -385,6 +392,14 @@ export default function publicRoutes(services) {
         return next(err);
       }
     }
+    const transfer = createTransfer(db, {
+      kind: 'pack', refId: product.id, email, label: product.name, amountCents: finalCents,
+      metadata: {
+        promo_code_id: promo ? promo.id : '', discount_cents: discountCents,
+        gift_card_id: giftCard ? giftCard.id : '', gift_card_applied_cents: giftAppliedCents, ref_code: refCode,
+      },
+    });
+    if (transfer) return res.redirect(303, `/pay/${transfer.token}`);
     res.render('public/buy_manual', {
       title: 'Almost there', product, plan: null, email, error: null,
       promo, discountCents, giftCard, giftAppliedCents, finalCents,
@@ -436,6 +451,11 @@ export default function publicRoutes(services) {
         return next(err);
       }
     }
+    const transfer = createTransfer(db, {
+      kind: 'membership', refId: plan.id, email, label: `${plan.name} (one month)`, amountCents: finalCents,
+      metadata: { promo_code_id: promo ? promo.id : '', discount_cents: discountCents, ref_code: refCode },
+    });
+    if (transfer) return res.redirect(303, `/pay/${transfer.token}`);
     res.render('public/buy_manual', {
       title: 'Almost there', product: null, plan, email, error: null,
       promo, discountCents, finalCents,

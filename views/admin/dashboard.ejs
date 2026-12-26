@@ -86,6 +86,34 @@
   <% } %>
 </section>
 
+<% if (transfers.length) { %>
+<section id="transfers">
+  <h4>InstaPay transfers to check</h4>
+  <p><small>Find each reference in your InstaPay app or bank account before confirming.</small></p>
+  <figure>
+  <table>
+    <thead><tr><th>Client</th><th>For</th><th>Amount</th><th>Reference</th><th>Actions</th></tr></thead>
+    <tbody>
+    <% for (const t of transfers) { %>
+      <tr>
+        <td><%= t.email %></td><td><%= t.label %></td><td><%= fmtMoney(t.amountCents) %></td><td><strong><%= t.reference %></strong></td>
+        <td>
+          <% if (t.state === 'due') { %>
+          <form method="post" action="/admin/transfers/<%= t.id %>/confirm" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="slim">Money received</button></form>
+          <form method="post" action="/admin/transfers/<%= t.id %>/reject" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="slim outline secondary">Not found</button></form>
+          <% } else { %>
+          <small><%= t.state === 'paid' ? 'Already marked paid.' : 'Booking cancelled. Refund if the money arrived.' %></small>
+          <form method="post" action="/admin/transfers/<%= t.id %>/reject" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="close" value="1"><button class="slim outline secondary">Done</button></form>
+          <% } %>
+        </td>
+      </tr>
+    <% } %>
+    </tbody>
+  </table>
+  </figure>
+</section>
+<% } %>
+
 <div class="grid">
   <section id="pending-payments">
     <h4>Pending payments</h4>

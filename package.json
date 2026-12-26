@@ -11,6 +11,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test \"test/*.test.js\"",
     "seed": "node scripts/seed.mjs",
+    "seed:yo": "node scripts/seed-yo.mjs",
     "import-mindbody": "node scripts/import-mindbody.mjs"
   },
   "engines": {

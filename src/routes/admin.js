@@ -24,6 +24,9 @@ import {
   classUtilizationReport, clientTimeline, tableExists,
 } from '../services/analytics.js';
 import { buildSparklineSvg, buildBarChartSvg, buildHorizontalBarsSvg } from '../lib/charts.js';
+import { confirmTransfer, rejectTransfer, submittedTransfers } from '../services/instapay.js';
+import { sendGiftCardRecipientEmail } from '../services/giftcards.js';
+import { withBrandedHtml } from '../lib/branding.js';
 import { pendingFees, resolveFee } from '../services/fees.js';
 import {
   normalizeTags, parseTags, exportClientData, applyReferral,
@@ -134,6 +137,7 @@ export default function adminRoutes(services) {
     const pendingFeeRows = pendingFees(db, { limit: 50 });
     res.render('admin/dashboard', {
       title: 'Dashboard', todayClasses, weekRevenue, expiringPasses, pendingPayments,
+      transfers: submittedTransfers(db),
       pendingFees: pendingFeeRows, atRisk, lowCredits,
       kpis, revenueTrend, revenueSparklineSvg, openSubsCount,
     });
@@ -1066,6 +1070,47 @@ export default function adminRoutes(services) {
     res.redirect(`/admin/clients/${client.id}`);
   });
 
+  const emailAboutTransfer = (req, t, subject, body) => {
+    const studio = getSetting(db, 'studio_name', 'the studio') || 'the studio';
+    const url = `${services.baseUrl(req)}/pay/${t.token}`;
+    services.mailer.send({
+      to: t.email,
+      ...withBrandedHtml(db, { subject, text: `${body}\n\n${studio}` }, { ctaUrl: url, ctaLabel: 'View payment' }),
+    });
+  };
+
+  r.post('/transfers/:id/confirm', (req, res) => {
+    const done = confirmTransfer(db, req.params.id);
+    if (done.ok) {
+      audit(db, who(req), 'instapay_confirm', `transfer:${done.transfer.id}`);
+      if (done.card) sendGiftCardRecipientEmail(db, services.mailer, done.card, services.baseUrl(req));
+      emailAboutTransfer(req, done.transfer, 'Payment received',
+        `We received your InstaPay payment for ${done.transfer.label}. Thank you!`);
+      req.session.flash = `InstaPay payment confirmed: ${done.transfer.label}.`;
+    } else {
+      req.session.flash = {
+        already_handled: 'That transfer was already handled.',
+        paid: 'That was already marked paid, so nothing changed.',
+        gone: 'That booking was cancelled, so nothing was marked paid. Refund the client if the money arrived.',
+        gift_card_conflict: 'The payment was recorded, but the gift card used with it no longer has enough balance, so no pass was issued. Please check with the client.',
+      }[done.reason] || 'That transfer could not be confirmed.';
+    }
+    res.redirect('/admin#transfers');
+  });
+
+  r.post('/transfers/:id/reject', (req, res) => {
+    const t = db.prepare("SELECT * FROM transfers WHERE id = ? AND status = 'submitted'").get(req.params.id);
+    if (t) {
+      rejectTransfer(db, t);
+      audit(db, who(req), 'instapay_reject', `transfer:${t.id}`);
+      if (req.body.close !== '1') {
+        emailAboutTransfer(req, t, 'We could not find your InstaPay transfer',
+          `We couldn't find a transfer with reference ${t.reference} for ${t.label}. Please check the reference and send it again.`);
+      }
+    }
+    res.redirect('/admin#transfers');
+  });
+
   r.post('/payments/:id/paid', (req, res) => {
     const method = (req.body.method === undefined || String(req.body.method).trim() === '')
       ? 'cash'
@@ -1369,6 +1414,16 @@ export default function adminRoutes(services) {
         if (safeWeb) setSetting(db, 'studio_website', safeWeb);
         else errors.push('Invalid studio website URL (must use http:// or https://).');
       }
+    }
+    if (b.instapay_address !== undefined) {
+      const address = String(b.instapay_address).trim();
+      if (!address || /^[a-z0-9._-]+@instapay$/i.test(address)) setSetting(db, 'instapay_address', address);
+      else errors.push('InstaPay address must look like yourname@instapay, not saved.');
+    }
+    if (b.instapay_link !== undefined) {
+      const link = String(b.instapay_link).trim();
+      if (!link || (link.startsWith('https://') && sanitizeHttpUrl(link))) setSetting(db, 'instapay_link', link);
+      else errors.push('InstaPay link must start with https://, not saved.');
     }
     if (b.logo_url !== undefined) {
       const rawLogo = String(b.logo_url).trim();

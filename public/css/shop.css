@@ -171,6 +171,7 @@
   & .spot-cell input:focus-visible + .spot-card { outline: 2px solid var(--ink); outline-offset: 2px; }
   & .spot-cell.taken { cursor: not-allowed; & .spot-card { background: var(--soft); border-color: var(--line); color: #767676; } }
 
+  & form + p { margin-top: 16px; }
   & .yo-credit { margin: 60px 0 0; }
 }
 

@@ -27,6 +27,7 @@ const MIGRATIONS = [
   { version: 18, file: '018-campaigns.sql' },
   { version: 19, file: '019-sub-intake.sql' },
   { version: 20, file: '020-invoice-ledger.sql' },
+  { version: 21, file: '021-instapay.sql' },
 ];
 
 const DEFAULT_SETTINGS = {
@@ -49,6 +50,8 @@ const DEFAULT_SETTINGS = {
   studio_website: '',
   logo_url: '',
   referral_reward_credits: '1',
+  instapay_address: '',
+  instapay_link: '',
   auto_welcome_enabled: '1',
   auto_winback_enabled: '1',
   auto_winback_days: '21',

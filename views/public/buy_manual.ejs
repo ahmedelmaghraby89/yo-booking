@@ -18,7 +18,7 @@
   <% } %>
   <p>Online payment isn't enabled<%= plan && stripeConfigured ? ' for this plan' : '' %>, so to complete your purchase:</p>
   <ol>
-    <li>Pay at the studio (cash or bank transfer) or contact us to arrange payment.</li>
+    <li>Pay at the studio (cash or <%= transferText %>) or contact us to arrange payment.</li>
     <li>Mention the email you entered<%= email ? ` (${email})` : '' %> - we'll activate it on your account right away.</li>
   </ol>
   <p><a href="/buy">Back to passes</a> · <a href="/">Schedule</a></p>

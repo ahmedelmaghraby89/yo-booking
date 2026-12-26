@@ -11,6 +11,7 @@ import { createMailer } from './services/mailer.js';
 import { createSmsService } from './services/sms.js';
 import { createStripeService } from './services/stripe.js';
 import { createTotpService } from './services/totp.js';
+import payRoutes from './routes/pay.js';
 import setupRoutes from './routes/setup.js';
 import authRoutes from './routes/auth.js';
 import publicRoutes from './routes/public.js';
@@ -159,7 +160,8 @@ export function createApp({ db, mailer, smsService, stripeService, storefront, e
     res.locals.studioWebsite = sanitizeHttpUrl(s.studio_website);
     res.locals.tz = s.timezone || 'Asia/Hong_Kong';
     res.locals.currency = s.currency || 'HKD';
-    res.locals.transferLabel = res.locals.currency === 'HKD' ? 'FPS' : 'Bank transfer';
+    res.locals.transferLabel = s.instapay_address ? 'InstaPay' : (res.locals.currency === 'HKD' ? 'FPS' : 'Bank transfer');
+    res.locals.transferText = res.locals.transferLabel === 'Bank transfer' ? 'bank transfer' : res.locals.transferLabel;
     res.locals.fmtDt = (iso, opts) => formatInTz(res.locals.tz, iso, opts);
     res.locals.fmtMoney = (cents) => new Intl.NumberFormat('en', {
       style: 'currency', currency: res.locals.currency, minimumFractionDigits: 0,
@@ -222,6 +224,10 @@ export function createApp({ db, mailer, smsService, stripeService, storefront, e
   app.post('/gift-cards/balance', createRateLimiter({
     windowMs: RL_WINDOW, max: 30, env, now,
     message: 'Too many balance lookup attempts. Please wait 15 minutes and try again.',
+  }));
+  app.post('/pay/:token', createRateLimiter({
+    windowMs: RL_WINDOW, max: 30, env, now, perRoute: false,
+    message: 'Too many attempts. Please wait 15 minutes and try again.',
   }));
   app.post('/gift-cards/buy', createRateLimiter({
     windowMs: RL_WINDOW, max: 20, env, now,
@@ -306,6 +312,7 @@ export function createApp({ db, mailer, smsService, stripeService, storefront, e
   app.use('/workshops', workshopsRoutes(services));
   app.use('/appointments', appointmentsRoutes(services));
   app.use('/gift-cards', giftCardRoutes(services));
+  app.use('/pay', payRoutes(services));
   app.use('/', publicRoutes(services));
 
   // 404 + error handler

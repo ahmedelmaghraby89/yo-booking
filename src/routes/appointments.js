@@ -1,3 +1,4 @@
+import { createTransfer } from '../services/instapay.js';
 import { Router } from 'express';
 import { audit, getSetting } from '../db/index.js';
 import { isEmail } from '../lib/email.js';
@@ -248,6 +249,11 @@ export default function appointmentsRoutes(services) {
       let paymentNote = 'Pay at studio';
       if (type.price_cents === 0) paymentNote = 'Complimentary (free)';
       else if (wantsOnline) paymentNote = 'Online payment (Stripe)';
+      const transfer = !wantsOnline ? createTransfer(db, {
+        kind: 'appointment', refId: result.appointment.id, email: result.client.email,
+        label: `${type.name}, ${when}`, amountCents: result.appointment.amount_cents,
+      }) : null;
+      if (transfer) paymentNote = `Pay at the studio, or by InstaPay: ${baseUrl}/pay/${transfer.token}`;
 
       const baseTpl = emails.appointmentConfirmation({
         studio,
@@ -281,6 +287,7 @@ export default function appointmentsRoutes(services) {
         title: 'Session booked',
         appointment: result.appointment,
         appointmentType: type,
+        payUrl: transfer && `/pay/${transfer.token}`,
         magicUrl: mailer.smtpConfigured ? null : magicUrl,
         icsUrl: !mailer.smtpConfigured ? baseIcsUrl : null,
       });

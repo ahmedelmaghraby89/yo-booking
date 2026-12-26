@@ -5,6 +5,7 @@ import { cancelBooking, BookingError } from '../services/booking.js';
 import { pendingFees } from '../services/fees.js';
 import { getSetting, audit } from '../db/index.js';
 import { notifyPromoted, notifyCancelled } from '../services/notify.js';
+import { createTransfer, transferState } from '../services/instapay.js';
 import { normalizePhone } from '../services/sms.js';
 import { ensureReferralCode } from '../services/growth.js';
 import { getClientIntake, upsertClientIntake } from '../services/operations.js';
@@ -74,6 +75,15 @@ export default function meRoutes(services) {
     const payments = db.prepare(
       'SELECT * FROM payments WHERE client_id = ? ORDER BY created_at DESC, id DESC LIMIT 20'
     ).all(client.id);
+    // Someone promoted from the waitlist owes for a spot they never saw a pay page for.
+    for (const p of payments) {
+      if (p.status !== 'pending' || !p.booking_id) continue;
+      const t = createTransfer(db, {
+        kind: 'drop_in', refId: p.booking_id, email: client.email,
+        label: p.reference.replace(/ \d{4}-\d\d-\d\dT\S+$/, ''), amountCents: p.amount_cents,
+      });
+      if (t && transferState(db, t).state === 'due') p.payUrl = `/pay/${t.token}`;
+    }
     const fees = pendingFees(db, { clientId: client.id });
     const hasLowCreditPass = passes.some(
       (p) => p.credits_remaining <= 1 && (!p.expires_on || p.expires_on >= today)

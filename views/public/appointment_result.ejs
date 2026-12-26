@@ -19,6 +19,7 @@
       please pay <%= fmtMoney(appointment.amount_cents) %> at the studio.
     <% } %>
   </p>
+  <% if (payUrl) { %><p><a href="<%= payUrl %>" role="button">Pay with InstaPay</a></p><% } %>
   <p>
     <% if (typeof icsUrl !== 'undefined' && icsUrl) { %><a href="<%= icsUrl %>" role="button" class="outline">Add to calendar (.ics)</a><% } %>
     <% if (typeof magicUrl !== 'undefined' && magicUrl) { %><a href="<%= magicUrl %>" role="button" class="outline">My account</a><% } %>

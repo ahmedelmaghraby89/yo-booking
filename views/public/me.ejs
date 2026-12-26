@@ -158,8 +158,8 @@
         <td class="tabular-nums"><%= fmtDt(p.created_at, { hour: undefined, minute: undefined }) %></td>
         <td><%= p.reference || p.what.replace(/_/g, ' ') %></td>
         <td class="tabular-nums"><%= fmtMoney(p.amount_cents) %></td>
-        <td><%= p.method === 'fps' ? transferLabel : p.method %></td>
-        <td><% if (p.status === 'pending') { %><mark><%= p.status %></mark><% } else { %><%= p.status %><% } %></td>
+        <td><%= p.status === 'pending' ? '-' : (p.method === 'fps' ? transferLabel : p.method) %></td>
+        <td><% if (p.status === 'pending') { %><mark><%= p.status %></mark><% if (p.payUrl) { %> <a href="<%= p.payUrl %>">Pay with InstaPay</a><% } %><% } else { %><%= p.status %><% } %></td>
       </tr>
     <% } %>
     </tbody>

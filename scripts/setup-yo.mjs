@@ -5,10 +5,8 @@ import { openDb, getSetting, setSetting } from '../src/db/index.js';
 
 const db = openDb();
 if (getSetting(db, 'setup_complete', '0') === '1' || db.prepare('SELECT 1 FROM class_types').get()) {
-  console.log('This database is already set up; nothing changed.');
-  process.exit(0);
-}
-db.transaction(() => {
+  console.log('Studio details are already there; left as they are.');
+} else db.transaction(() => {
   const settings = {
     studio_name: 'Yo Wellness',
     studio_tagline: 'Not a studio. A ritual. Choose what calls to you.',
@@ -25,4 +23,5 @@ db.transaction(() => {
   add.run('Restorative', 'Slow, grounding practice for deep release.', 60, '#6f8064');
   add.run('Breathwork', '20-minute pranayama and meditation.', 20, '#5f7488');
 })();
-console.log('Yo Wellness details added. Start the app and open /setup to create the owner login.');
+console.log('Open /setup to create the owner login if you have not yet.');
+db.close();

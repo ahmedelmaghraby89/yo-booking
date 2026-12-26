@@ -1,0 +1,6 @@
+<form method="post" action="/pay/<%= t.token %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label>InstaPay reference number
+    <input name="reference" required minlength="4" maxlength="80" autocomplete="off">
+  </label>
+  <button>I've sent the money</button>
+</form>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getSetting, audit } from '../db/index.js';
 import { isEmail } from '../lib/email.js';
+import { createTransfer } from '../services/instapay.js';
 import { localDateStr, resolveNow } from '../lib/time.js';
 import { createGiftCard } from '../services/giftcards.js';
 
@@ -117,6 +118,10 @@ export default function giftCardRoutes(services) {
       }
     }
 
+    const transfer = createTransfer(db, {
+      kind: 'gift_card', refId: card.id, email: purchaserEmail, label: 'Gift card', amountCents: initialCents,
+    });
+    if (transfer) return res.redirect(303, `/pay/${transfer.token}`);
     return renderPage(res, { pendingCard: card });
   });
 

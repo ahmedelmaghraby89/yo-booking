@@ -13,11 +13,12 @@
     <p>Payment:
       <% if (result.booking.paid_with === 'pack') { const n = result.instance.credits_required ?? 1; %><%= n %> credit<%= n === 1 ? '' : 's' %> deducted from your class pack.
       <% } else if (result.booking.paid_with === 'membership') { %>covered by your membership.
-      <% } else if (result.paymentId) { const amt = typeof dueAmountCents === 'number' ? dueAmountCents : inst.drop_in_price_cents; %>please pay <%= fmtMoney(amt) %> at the studio (cash or <%= transferLabel === 'FPS' ? 'FPS' : 'bank transfer' %>) before class.
+      <% } else if (result.paymentId) { const amt = typeof dueAmountCents === 'number' ? dueAmountCents : inst.drop_in_price_cents; %>please pay <%= fmtMoney(amt) %> at the studio (cash or <%= transferText %>) before class.
       <% } else { %>drop-in.
       <% } %>
     </p>
   <% } %>
+  <% if (payUrl) { %><p><a href="<%= payUrl %>" role="button">Pay with InstaPay</a></p><% } %>
   <% if (magicUrl) { %>
     <p>Manage or cancel your bookings any time:</p>
     <p>
