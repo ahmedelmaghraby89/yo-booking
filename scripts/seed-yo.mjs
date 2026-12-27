@@ -33,12 +33,12 @@ db.transaction(() => {
   const type = (name) => db.prepare('SELECT id FROM class_types WHERE name = ?').get(name).id;
 
   // Weekdays: 0 is Sunday.
-  // The daytime half of the studio's December timetable. Evening classes are
-  // still to come. Every class is taken to be an hour long.
+  // The studio's December timetable. Every class is taken to be an hour long.
   const teacher = (name) => db.prepare('SELECT id FROM instructors WHERE name = ?').get(name)?.id
     ?? db.prepare('INSERT INTO instructors (name) VALUES (?)').run(name).lastInsertRowid;
   const rule = db.prepare('INSERT INTO schedule_rules (class_type_id, instructor_id, weekday, start_time, location_id, level) VALUES (?, ?, ?, ?, ?, ?)');
   const contemporary = 'Reformer Pilates (Contemporary)';
+  const classical = 'Reformer Pilates (Classical)';
   for (const [day, time, name, who, level] of [
     [6, '12:00', 'Aerial Hammock Foundation', 'Eve', 'Level 1'],
     [6, '13:00', 'Aerial Hammock', 'Eve', 'Level 2'],
@@ -48,10 +48,47 @@ db.transaction(() => {
     [4, '12:00', contemporary, 'Sam', 'Level 2'],
     [4, '17:00', 'Belly Dance', 'Zizi', 'All levels'],
     [5, '14:00', 'Yoga', 'Malak', 'Level 1'],
-    [5, '14:30', 'Reformer Pilates (Classical)', 'Farah', 'Level 1'],
+    [5, '14:30', classical, 'Farah', 'Level 1'],
     [5, '15:00', 'Belly Dance', 'Zizi', 'All levels'],
     [5, '15:30', 'Mat Pilates (Classical)', 'Farah', 'Level 2'],
     [5, '17:00', 'Aerial Hammock Foundation', 'Hana', 'Level 1'],
+    // Evenings
+    [6, '18:00', 'Aerial Hammock', 'Hana', 'Level 2'],
+    [6, '19:00', 'Mat Pilates (Contemporary)', 'Ann', 'Level 2'],
+    [6, '19:00', 'Belly Dance', 'Alaa', 'Level 2'],
+    [6, '20:00', 'Yoga Fitness', 'Ebtehal', 'All levels'],
+    [6, '20:00', 'Belly Dance Foundation', 'Inas', 'Level 1'],
+    [6, '20:00', contemporary, 'Ann', 'Level 1'],
+    [6, '21:00', 'Flexibility', 'Ebtehal', 'Levels 1-2'],
+    [6, '21:00', contemporary, 'Ann', 'Level 2'],
+    [0, '19:00', classical, 'Farah', 'Level 1'],
+    [0, '19:00', 'Belly Dance', 'Enas', 'Level 2'],
+    [0, '20:00', 'Yoga', 'Ebtehal', 'Levels 2-3'],
+    [0, '20:00', classical, 'Farah', 'Level 2'],
+    [0, '21:00', 'Flexibility', 'Ebtehal', 'Levels 2-3'],
+    [1, '19:00', 'Intro to Yoga', 'Dina', 'Basic level'],
+    [1, '19:00', 'Aerial Hammock Foundation', 'Rim', 'Level 1'],
+    [1, '19:00', 'Belly Dance', 'Alaa', 'All levels'],
+    [1, '20:00', 'Yoga', 'Dina', 'Level 1'],
+    [1, '20:00', 'Aerial Hammock', 'Radwa', 'All levels'],
+    [1, '21:00', 'Flexibility', 'Malak', 'Levels 1-2'],
+    [1, '21:00', 'Yoga for Better Sleep', 'Aya', 'All levels'],
+    [2, '18:00', 'Belly Dance', 'Zizi', 'All levels'],
+    [2, '18:30', classical, 'Farah', 'Level 1'],
+    [2, '19:00', 'Sculpt Burn', 'Ebtehal', 'All levels'],
+    [2, '19:30', classical, 'Farah', 'Level 2'],
+    [2, '20:00', 'Yoga', 'Ebtehal', 'Levels 2-3'],
+    [2, '21:00', 'Mat Pilates (Classical)', 'Farah', 'Level 1'],
+    [2, '21:00', 'Yoga for Stress Relief', 'Ebtehal', 'All levels'],
+    [2, '21:00', 'Aerial Fusion', 'Rokaya', 'Levels 2-3'],
+    [3, '18:00', 'Belly Dance', 'Inas', 'All levels'],
+    [3, '18:00', contemporary, 'Ann', 'Level 1'],
+    [3, '19:00', contemporary, 'Ann', 'Level 2'],
+    [3, '19:00', 'Yoga for Stress Relief', 'Aya', 'All levels'],
+    [3, '19:00', 'Intro to Yoga', 'Dina', 'Basic level'],
+    [3, '20:00', 'Flexibility', 'Dina', 'Levels 1-2'],
+    [3, '20:30', 'Mat Pilates (Contemporary)', 'Ann', 'Level 2'],
+    [3, '21:00', 'Yoga', 'Malak', 'Level 2'],
   ]) rule.run(type(name), teacher(who), day, time, alex, level);
 
   const retreat = db.prepare('INSERT INTO workshops (title, description, instructor_id, starts_at, ends_at, capacity, price_cents) VALUES (?, ?, ?, ?, ?, ?, ?)');

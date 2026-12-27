@@ -59,9 +59,18 @@ if (getSetting(db, 'setup_complete', '0') === '1' || db.prepare('SELECT 1 FROM c
   const studio = (name, color) => add.run(name, '', 60, 450 * EGP, color, 'studio', 3);
   const reformer = (name) => add.run(name, '', 60, 650 * EGP, '#7a4b48', 'reformer', 6);
   studio('Yoga', '#8a7350');
+  studio('Intro to Yoga', '#8a7350');
+  studio('Yoga Fitness', '#8a7350');
+  studio('Yoga for Stress Relief', '#8a7350');
+  studio('Yoga for Better Sleep', '#8a7350');
+  studio('Flexibility', '#a58a5c');
+  studio('Sculpt Burn', '#a05252');
   studio('Aerial Hammock Foundation', '#6f8064');
   studio('Aerial Hammock', '#6f8064');
+  studio('Aerial Fusion', '#6f8064');
+  studio('Belly Dance Foundation', '#c07a5b');
   studio('Belly Dance', '#c07a5b');
+  studio('Mat Pilates (Contemporary)', '#5f7488');
   studio('Mat Pilates (Classical)', '#5f7488');
   reformer('Reformer Pilates (Contemporary)');
   reformer('Reformer Pilates (Classical)');
