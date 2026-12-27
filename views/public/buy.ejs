@@ -3,7 +3,7 @@
   <div class="studio-hero-copy">
     <span class="studio-hero-eyebrow">Passes &amp; memberships</span>
     <h1>Invest in your practice</h1>
-    <p class="studio-hero-tagline"><%= stripeConfigured ? 'Pay securely online, or reserve now and pay at the studio.' : 'Reserve your pass online and complete payment at the studio.' %></p>
+    <p class="studio-hero-tagline"><%= stripeConfigured ? 'Pay securely online, or reserve now and pay at the studio.' : instapay ? 'Choose your package and pay with InstaPay.' : 'Reserve your pass online and complete payment at the studio.' %></p>
   </div>
   <div class="studio-hero-actions">
     <a href="/gift-cards" role="button" class="slim outline">Gift cards</a>
@@ -27,43 +27,52 @@
   }
 %>
 
+<%
+  const hasBadges = packs.some((p) => p.badge);
+  const groups = packs.length ? [...new Set(packs.map((p) => p.category))].sort((a, b) =>
+    Math.min(...packs.filter((p) => p.category === a).map((p) => p.price_cents)) - Math.min(...packs.filter((p) => p.category === b).map((p) => p.price_cents))) : [''];
+  const blendable = (g) => packs.filter((p) => p.category === g && p.credits > 1 && !p.intro_only);
+  const blendGroups = groups.filter((g) => g && blendable(g).length);
+%>
+<% for (const g of groups) { const groupPacks = packs.filter((p) => p.category === g); %>
 <section class="pricing-section">
   <div class="pricing-section-header">
-    <h3>Class packs</h3>
+    <h3><%= g ? g[0].toUpperCase() + g.slice(1) + ' classes' : 'Class packs' %></h3>
     <small>Flexible credits applied automatically when you book</small>
   </div>
-  <% if (!packs.length) { %>
+  <% if (!groupPacks.length) { %>
     <article class="empty-state"><p>No packs available right now.</p></article>
   <% } else { %>
     <div class="pricing-grid">
-      <% for (const p of packs) { %>
-        <% const isBest = p.id === bestValuePackId; %>
-        <article class="pricing-card <%= (p.intro_only || isBest) ? 'is-featured' : '' %>">
+      <% for (const p of groupPacks) { %>
+        <% const isBest = !hasBadges && p.id === bestValuePackId; %>
+        <article class="pricing-card <%= (p.intro_only || isBest || p.badge) ? 'is-featured' : '' %>">
           <div class="pricing-card-head">
             <div class="pricing-card-badges">
               <% if (p.intro_only) { %><mark class="badge-intro">Intro offer</mark><% } %>
+              <% if (p.badge) { %><span class="badge badge-brand"><%= p.badge %></span><% } %>
               <% if (isBest) { %><span class="badge badge-brand">Best value</span><% } %>
             </div>
             <h4 class="pricing-card-title"><%= p.name %></h4>
             <div class="pricing-card-price-row">
               <span class="pricing-amount"><%= fmtMoney(p.price_cents) %></span>
             </div>
-            <% if (p.credits > 0) { %>
+            <% if (p.credits > 1) { %>
               <div class="pricing-per-class"><%= fmtMoney(Math.round(p.price_cents / p.credits)) %> / class</div>
             <% } %>
             <p class="pricing-meta">
               <%= p.credits %> class<%= p.credits === 1 ? '' : 'es' %>
-              <% if (p.validity_days) { %> · valid <%= p.validity_days %> days<% } %>
+              <% if (p.note) { %> · <%= p.note %><% } else if (p.validity_days) { %> · valid <%= p.validity_days %> days<% } %>
               <% if (p.intro_only) { %> · new clients only<% } %>
             </p>
           </div>
-          <details class="checkout-drawer" open>
+          <details class="checkout-drawer" <%= groups.length > 1 ? '' : 'open' %>>
             <summary>Select <%= p.name %></summary>
             <form method="post" action="/buy/pack/<%= p.id %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <input type="email" name="email" required placeholder="you@example.com" aria-label="Email">
               <input type="text" name="promo_code" placeholder="Promo code (optional)" aria-label="Promo code">
               <input type="text" name="gift_card_code" placeholder="Gift card code (optional)" aria-label="Gift card code">
-              <button type="submit" class="slim"><%= stripeConfigured ? 'Buy online' : 'Reserve - pay at studio' %></button>
+              <button type="submit" class="slim"><%= stripeConfigured ? 'Buy online' : instapay ? 'Continue to payment' : 'Reserve - pay at studio' %></button>
             </form>
           </details>
         </article>
@@ -72,6 +81,30 @@
   <% } %>
 </section>
 
+<% } %>
+
+<% if (blendPercent > 0 && blendGroups.length === 2) { %>
+<section class="pricing-section">
+  <article class="pricing-card is-featured">
+    <div class="pricing-card-badges"><span class="badge badge-brand">Best value</span></div>
+    <h3>Yo Signature Blend</h3>
+    <p>Mix &amp; match any <%= blendGroups[0] %> package with a <%= blendGroups[1] %> package and enjoy <strong><%= blendPercent %>% off both</strong>.</p>
+    <form method="post" action="/buy/blend"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% blendGroups.forEach((g, i) => { %>
+        <label><%= g[0].toUpperCase() + g.slice(1) %> package
+          <select name="<%= i ? 'second' : 'first' %>">
+            <% for (const p of blendable(g)) { %><option value="<%= p.id %>"><%= p.name %>: <%= fmtMoney(p.price_cents - Math.round(p.price_cents * blendPercent / 100)) %> (was <%= fmtMoney(p.price_cents) %>)</option><% } %>
+          </select>
+        </label>
+      <% }) %>
+      <label>Email <input type="email" name="email" required placeholder="you@example.com"></label>
+      <button type="submit">Continue to payment</button>
+    </form>
+  </article>
+</section>
+<% } %>
+
+<% if (plans.length) { %>
 <section class="pricing-section">
   <div class="pricing-section-header">
     <h3>Memberships</h3>
@@ -115,4 +148,9 @@
     </div>
   <% } %>
 </section>
+<% } %>
+
+<% if (policiesHtml) { %>
+<section class="pricing-section"><article id="terms"><%- policiesHtml %></article></section>
+<% } %>
 <%- include('../partials/foot') %>

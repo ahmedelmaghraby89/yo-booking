@@ -46,6 +46,8 @@ function parseCents(raw) {
   return Math.round(num * 100);
 }
 
+const cleanCategory = (raw) => String(raw || '').trim().toLowerCase().slice(0, 40);
+
 function parseIntOpt(raw, fallback, { min = 1, max = Infinity } = {}) {
   if (raw === undefined || raw === null || String(raw).trim() === '') {
     return { ok: true, value: fallback };
@@ -161,7 +163,8 @@ export default function adminRoutes(services) {
     const capacity = parseIntOpt(b.capacity, 10, { min: 1 });
     const credits = parseIntOpt(b.credits_required, 1, { min: 1 });
     const priceCents = parseCents(b.drop_in_price);
-    if (!duration.ok || !capacity.ok || !credits.ok || priceCents === null) {
+    const cancelWindow = parseIntOpt(b.cancel_window_hours, null, { min: 0 });
+    if (!duration.ok || !capacity.ok || !credits.ok || !cancelWindow.ok || priceCents === null) {
       req.session.flash = 'Duration, capacity, credits, and drop-in price must be valid non-negative numbers.';
       return res.redirect('/admin/class-types');
     }
@@ -172,9 +175,9 @@ export default function adminRoutes(services) {
     }
     const color = sanitizeBrandColor(b.color);
     db.prepare(
-      'INSERT INTO class_types (name, description, duration_min, capacity, drop_in_price_cents, credits_required, color, spot_layout_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO class_types (name, description, duration_min, capacity, drop_in_price_cents, credits_required, color, spot_layout_id, category, cancel_window_hours) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(name, b.description || '', duration.value, capacity.value,
-      priceCents, credits.value, color, spotLayoutId);
+      priceCents, credits.value, color, spotLayoutId, cleanCategory(b.category), cancelWindow.value);
     audit(db, who(req), 'class_type_create', name);
     res.redirect('/admin/class-types');
   });
@@ -213,7 +216,8 @@ export default function adminRoutes(services) {
         req.session.flash = 'Capacity must be a whole number, at least 1.';
         return res.redirect('/admin/class-types');
       }
-      if (!durationOpt.ok || !creditsOpt.ok || priceCents === null) {
+      const cancelWindow = parseIntOpt(b.cancel_window_hours, null, { min: 0 });
+      if (!durationOpt.ok || !creditsOpt.ok || !cancelWindow.ok || priceCents === null) {
         req.session.flash = 'Duration, credits, and drop-in price must be valid non-negative numbers.';
         return res.redirect('/admin/class-types');
       }
@@ -227,9 +231,9 @@ export default function adminRoutes(services) {
       }
       const color = sanitizeBrandColor(b.color);
       db.prepare(
-        'UPDATE class_types SET name=?, description=?, duration_min=?, capacity=?, drop_in_price_cents=?, credits_required=?, color=?, spot_layout_id=? WHERE id=?'
+        'UPDATE class_types SET name=?, description=?, duration_min=?, capacity=?, drop_in_price_cents=?, credits_required=?, color=?, spot_layout_id=?, category=?, cancel_window_hours=? WHERE id=?'
       ).run(name, b.description || '', durationOpt.value, capacity,
-        priceCents, creditsOpt.value, color, spotLayoutId, req.params.id);
+        priceCents, creditsOpt.value, color, spotLayoutId, cleanCategory(b.category), cancelWindow.value, req.params.id);
       const ids = capacity === type.capacity ? [] : db.prepare(
         `SELECT ci.id FROM class_instances ci LEFT JOIN schedule_rules sr ON sr.id = ci.rule_id
          WHERE ci.class_type_id = ? AND ci.status = 'scheduled' AND ci.starts_at > ?
@@ -875,7 +879,9 @@ export default function adminRoutes(services) {
     const memberships = db.prepare('SELECT * FROM memberships WHERE client_id = ? ORDER BY id DESC').all(client.id);
     const payments = db.prepare('SELECT * FROM payments WHERE client_id = ? ORDER BY created_at DESC LIMIT 100').all(client.id);
     const plans = db.prepare('SELECT * FROM membership_plans WHERE active = 1').all();
-    const packProducts = db.prepare('SELECT * FROM pack_products WHERE active = 1').all();
+    const packProducts = db.prepare('SELECT * FROM pack_products WHERE active = 1').all().map((p) => ({
+      ...p, expires: p.validity_days ? addDays(localDateStr(getSetting(db, 'timezone', 'Asia/Hong_Kong')), p.validity_days) : '',
+    }));
     const clientPendingFees = pendingFees(db, { clientId: client.id });
     const intake = getClientIntake(db, client.id);
     const magicUrl = `${services.baseUrl(req)}/me?token=${makeMagicToken(db, client.id)}`;
@@ -959,9 +965,9 @@ export default function adminRoutes(services) {
     const credits = creditsOpt.value;
     const packName = String(b.name || '').trim() || `${credits}-class pack`;
     db.prepare(
-      `INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source)
-       VALUES (?, ?, ?, ?, ?, ?, 'manual')`
-    ).run(client.id, packName, credits, credits, b.expires_on || null, priceCents);
+      `INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source, category)
+       VALUES (?, ?, ?, ?, ?, ?, 'manual', ?)`
+    ).run(client.id, packName, credits, credits, b.expires_on || null, priceCents, cleanCategory(b.category));
     if (b.record_payment === '1' && priceCents > 0) {
       db.prepare(
         `INSERT INTO payments (client_id, amount_cents, currency, method, reference, what, status)
@@ -971,6 +977,21 @@ export default function adminRoutes(services) {
     rewardReferralIfEligible(db, client.id);
     audit(db, who(req), 'pass_add', `client:${client.id}`);
     res.redirect(`/admin/clients/${client.id}`);
+  });
+
+  // Holds and medical extensions: staff move the date a pass runs out.
+  r.post('/clients/:id/passes/:passId/expiry', (req, res) => {
+    const date = String(req.body.expires_on || '').trim();
+    const pass = db.prepare('SELECT * FROM passes WHERE id = ? AND client_id = ?').get(req.params.passId, req.params.id);
+    if (!pass) return res.status(404).render('error', { title: 'Not found', message: 'Pass not found.' });
+    if (!/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(Date.parse(date))) {
+      req.session.flash = 'Please choose a valid expiry date.';
+    } else {
+      db.prepare('UPDATE passes SET expires_on = ? WHERE id = ?').run(date, pass.id);
+      audit(db, who(req), 'pass_expiry', `pass:${pass.id} ${pass.expires_on || 'never'} -> ${date}`);
+      req.session.flash = `${pass.name} now runs until ${date}.`;
+    }
+    res.redirect(`/admin/clients/${pass.client_id}`);
   });
 
   r.post('/clients/:id/memberships', async (req, res) => {
@@ -1173,8 +1194,9 @@ export default function adminRoutes(services) {
       return res.redirect('/admin/products');
     }
     db.prepare(
-      'INSERT INTO pack_products (name, credits, price_cents, validity_days, stripe_price_id, intro_only) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(name, creditsOpt.value, priceCents, validityOpt.value, b.stripe_price_id || null, b.intro_only === '1' ? 1 : 0);
+      'INSERT INTO pack_products (name, credits, price_cents, validity_days, stripe_price_id, intro_only, category, note, badge) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(name, creditsOpt.value, priceCents, validityOpt.value, b.stripe_price_id || null, b.intro_only === '1' ? 1 : 0,
+      cleanCategory(b.category), String(b.note || '').trim().slice(0, 200), String(b.badge || '').trim().slice(0, 30));
     audit(db, who(req), 'pack_product_create', name);
     res.redirect('/admin/products');
   });
@@ -1197,8 +1219,9 @@ export default function adminRoutes(services) {
         return res.redirect('/admin/products');
       }
       db.prepare(
-        'UPDATE pack_products SET name=?, credits=?, price_cents=?, validity_days=?, stripe_price_id=?, intro_only=? WHERE id=?'
-      ).run(name, creditsOpt.value, priceCents, validityOpt.value, b.stripe_price_id || null, b.intro_only === '1' ? 1 : 0, req.params.id);
+        'UPDATE pack_products SET name=?, credits=?, price_cents=?, validity_days=?, stripe_price_id=?, intro_only=?, category=?, note=?, badge=? WHERE id=?'
+      ).run(name, creditsOpt.value, priceCents, validityOpt.value, b.stripe_price_id || null, b.intro_only === '1' ? 1 : 0,
+        cleanCategory(b.category), String(b.note || '').trim().slice(0, 200), String(b.badge || '').trim().slice(0, 30), req.params.id);
     }
     res.redirect('/admin/products');
   });
@@ -1389,6 +1412,10 @@ export default function adminRoutes(services) {
       else setSetting(db, 'no_show_fee_cents', String(cents));
     }
     if (b.waiver_markdown !== undefined) setSetting(db, 'waiver_markdown', b.waiver_markdown);
+    if (b.policies_markdown !== undefined) setSetting(db, 'policies_markdown', b.policies_markdown);
+    if (b.blend_discount_percent !== undefined) {
+      setSetting(db, 'blend_discount_percent', String(Math.min(100, Math.max(0, Math.floor(Number(b.blend_discount_percent) || 0)))));
+    }
     if (b.brand_color !== undefined) {
       const color = String(b.brand_color).trim();
       if (!color) {

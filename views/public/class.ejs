@@ -26,6 +26,7 @@
     <p><small><%= inst.location_address %></small></p>
   <% } %>
   <% if (inst.class_description) { %><p><%= inst.class_description %></p><% } %>
+  <% if (windowHours > 0) { %><p><small>Free cancellation up to <%= windowHours %> hours before class.</small></p><% } %>
 
   <div class="capacity-meter" style="align-items: flex-start; margin-bottom: 0.75rem;">
     <div class="capacity-bar" style="width: 12rem;" aria-hidden="true">

@@ -28,6 +28,7 @@ const MIGRATIONS = [
   { version: 19, file: '019-sub-intake.sql' },
   { version: 20, file: '020-invoice-ledger.sql' },
   { version: 21, file: '021-instapay.sql' },
+  { version: 22, file: '022-class-categories.sql' },
 ];
 
 const DEFAULT_SETTINGS = {
@@ -53,6 +54,8 @@ const DEFAULT_SETTINGS = {
   instapay_address: '',
   instapay_link: '',
   whatsapp_number: '',
+  blend_discount_percent: '0',
+  policies_markdown: '',
   auto_welcome_enabled: '1',
   auto_winback_enabled: '1',
   auto_winback_days: '21',

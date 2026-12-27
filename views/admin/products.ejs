@@ -14,6 +14,11 @@
           <label>Price <input type="number" name="price" step="0.01" min="0" required></label>
           <label>Validity (days) <input type="number" name="validity_days" min="1" placeholder="never expires"></label>
         </div>
+        <div class="grid">
+          <label>Category <input name="category" placeholder="blank: any class"></label>
+          <label>Note <input name="note" placeholder="Expires in 1 month"></label>
+          <label>Badge <input name="badge" placeholder="Most loved"></label>
+        </div>
         <label>Stripe Price ID <input name="stripe_price_id" placeholder="price_... (optional)"></label>
         <label><input type="checkbox" name="intro_only" value="1"> Intro offer (new clients only)</label>
         <button>Add</button>
@@ -28,6 +33,11 @@
             <label>Credits <input type="number" name="credits" value="<%= p.credits %>"></label>
             <label>Price <input type="number" name="price" step="0.01" value="<%= (p.price_cents/100).toFixed(2) %>"></label>
             <label>Validity days <input type="number" name="validity_days" value="<%= p.validity_days || '' %>"></label>
+          </div>
+          <div class="grid">
+            <label>Category <input name="category" value="<%= p.category %>" placeholder="blank: any class"></label>
+            <label>Note <input name="note" value="<%= p.note %>"></label>
+            <label>Badge <input name="badge" value="<%= p.badge %>"></label>
           </div>
           <label>Stripe Price ID <input name="stripe_price_id" value="<%= p.stripe_price_id || '' %>"></label>
           <label><input type="checkbox" name="intro_only" value="1" <%= p.intro_only ? 'checked' : '' %>> Intro offer (new clients only)</label>

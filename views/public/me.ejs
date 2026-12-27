@@ -73,7 +73,9 @@
       </div>
     </article>
   <% } %>
-  <p><small>Cancel at least <%= windowHours %> hours before class starts to get your credit back.</small></p>
+  <p><small>Cancel in time to get your credit back: at least <%= new Set(windowHours.map((w) => w.hours)).size > 1
+    ? windowHours.map((w) => `${w.hours} hours before ${w.label || 'other'} classes`).join(', ')
+    : `${windowHours.length ? windowHours[0].hours : settings.cancellation_window_hours} hours before class starts` %>.</small></p>
 </section>
 <article>
   <h5>Calendar subscription</h5>

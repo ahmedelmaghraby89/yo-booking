@@ -42,6 +42,12 @@
   <label>Waiver text (Markdown)
     <textarea name="waiver_markdown" rows="8"><%= settings.waiver_markdown %></textarea>
   </label>
+  <label>Terms shown under the price list (Markdown)
+    <textarea name="policies_markdown" rows="8"><%= settings.policies_markdown || '' %></textarea>
+  </label>
+  <label>Discount when buying one package from each category together (%, 0 to turn off)
+    <input type="number" name="blend_discount_percent" min="0" max="100" value="<%= settings.blend_discount_percent || 0 %>">
+  </label>
   <fieldset>
     <legend><strong>InstaPay</strong></legend>
     <p><small>Clients send money to this address, then send you the screenshot on WhatsApp. Without a WhatsApp number they enter the reference number instead. You confirm each one on the dashboard. Leave the address empty to turn it off.</small></p>

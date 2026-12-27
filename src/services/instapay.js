@@ -102,11 +102,19 @@ export function confirmTransfer(db, id) {
       // them; only the payment method differs.
       const sessionId = `instapay:${t.id}`;
       const idKey = t.kind === 'pack' ? 'pack_product_id' : 'plan_id';
-      const done = fulfillCheckoutSession(db, {
-        id: sessionId, customer_email: t.email, amount_total: t.amount_cents, payment_status: 'paid',
-        metadata: { ...JSON.parse(t.metadata), kind: t.kind, [idKey]: String(t.ref_id), client_email: t.email },
-      });
-      db.prepare("UPDATE payments SET method = 'fps', stripe_session_id = NULL WHERE stripe_session_id = ?").run(sessionId);
+      const { blend, ...meta } = JSON.parse(t.metadata);
+      const issue = (id, amount, metadata) => {
+        const out = fulfillCheckoutSession(db, {
+          id, customer_email: t.email, amount_total: amount, payment_status: 'paid',
+          metadata: { ...metadata, kind: t.kind, client_email: t.email },
+        });
+        db.prepare("UPDATE payments SET method = 'fps', stripe_session_id = NULL WHERE stripe_session_id = ?").run(id);
+        return out;
+      };
+      const done = issue(sessionId, t.amount_cents - (blend ? blend.amount_cents : 0), { ...meta, [idKey]: String(t.ref_id) });
+      if (blend) {
+        issue(`${sessionId}:2`, blend.amount_cents, { pack_product_id: String(blend.pack_product_id), discount_cents: blend.discount_cents });
+      }
       if (!done.fulfilled) {
         resolve(db, t.id, 'confirmed');
         return { ok: false, reason: done.reason, transfer: t };

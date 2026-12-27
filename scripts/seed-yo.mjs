@@ -1,6 +1,6 @@
-// Fills a new Yo Wellness database with a sample timetable, passes, retreats,
-// 1:1 sessions and clients. Class names and descriptions come from the shop's
-// Classes page; times, dates, prices and capacities are placeholders, and
+// Fills a new Yo Wellness database with a sample timetable, retreats,
+// 1:1 sessions and clients. Passes and class prices are the real price list. Class names and descriptions come from the shop's
+// Classes page; times, dates, capacities and the retreat and 1:1 prices are placeholders, and
 // every client is made up. It creates no login: open /setup afterwards.
 //
 //   npm run seed:yo                  everything
@@ -15,8 +15,8 @@ import { addDays, localDateStr, zonedToUtc } from '../src/lib/time.js';
 const db = openDb();
 const TZ = 'Africa/Cairo';
 const has = (table) => db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
-if (has('clients') || has('schedule_rules') || has('pack_products') || has('workshops')) {
-  console.error('This database already has a timetable, passes or clients, so no sample data was added.');
+if (has('clients') || has('schedule_rules') || has('workshops')) {
+  console.error('This database already has a timetable, retreats or clients, so no sample data was added.');
   process.exit(1);
 }
 
@@ -32,21 +32,12 @@ db.transaction(() => {
   const alex = db.prepare("SELECT id FROM locations WHERE name = 'Alexandria'").get().id;
   const type = (name) => db.prepare('SELECT id FROM class_types WHERE name = ?').get(name).id;
 
-  const price = db.prepare('UPDATE class_types SET drop_in_price_cents = ? WHERE name = ?');
-  price.run(250 * EGP, 'Morning Flow');
-  price.run(250 * EGP, 'Restorative');
-  price.run(150 * EGP, 'Breathwork');
-
   // Weekdays: 0 is Sunday.
   const rule = db.prepare('INSERT INTO schedule_rules (class_type_id, instructor_id, weekday, start_time, location_id) VALUES (?, ?, ?, ?, ?)');
   for (const [name, days, time] of [
     ['Morning Flow', [0, 2, 4], '09:00'], ['Restorative', [1, 3], '18:30'], ['Breathwork', [2, 6], '19:00'],
+    ['Reformer', [1, 3, 6], '10:00'],
   ]) for (const d of days) rule.run(type(name), yomna, d, time, alex);
-
-  const pack = db.prepare('INSERT INTO pack_products (name, credits, price_cents, validity_days) VALUES (?, ?, ?, ?)');
-  pack.run('5 classes', 5, 1100 * EGP, 60);
-  pack.run('10 classes', 10, 2000 * EGP, 90);
-  db.prepare("INSERT INTO membership_plans (name, price_cents, unlimited) VALUES ('Monthly unlimited', ?, 1)").run(3000 * EGP);
 
   const retreat = db.prepare('INSERT INTO workshops (title, description, instructor_id, starts_at, ends_at, capacity, price_cents) VALUES (?, ?, ?, ?, ?, ?, ?)');
   const escape = retreat.run('Day Escape Retreat', 'A full-day immersive experience combining yoga flow, sound healing and guided meditation. Includes opening circle, yoga flow, sound bath and closing meditation.',
@@ -68,10 +59,8 @@ if (!process.argv.includes('--no-clients')) {
     const ids = ['Salma', 'Nour', 'Farida', 'Hana', 'Laila', 'Mariam'].map((n) => db.prepare(
       "INSERT INTO clients (name, email, waiver_signed_at, source, notes) VALUES (?, ?, ?, 'manual', 'Sample client')"
     ).run(`${n} (sample)`, `${n.toLowerCase()}@example.com`, signed).lastInsertRowid);
-    db.prepare("INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source) VALUES (?, '10 classes', 10, 10, ?, ?, 'manual')")
-      .run(ids[0], addDays(today, 90), 2000 * EGP);
-    db.prepare("INSERT INTO memberships (client_id, plan_id, plan_name, status, started_on, unlimited, cycle_started_on) SELECT ?, id, name, 'active', ?, 1, ? FROM membership_plans")
-      .run(ids[1], today, today);
+    db.prepare("INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source, category) VALUES (?, '8 studio classes', 8, 8, ?, ?, 'manual', 'studio')")
+      .run(ids[0], addDays(today, 30), 2000 * EGP);
     const next = db.prepare("SELECT id FROM class_instances WHERE status = 'scheduled' AND starts_at > ? ORDER BY starts_at LIMIT 6").pluck().all(at(1, 0));
     next.forEach((inst, i) => {
       for (let k = 0; k < 2 + (i % 3); k += 1) book(db, ids[(i + k) % ids.length], inst, { recordDue: true });
@@ -80,4 +69,4 @@ if (!process.argv.includes('--no-clients')) {
     for (const id of ids.slice(0, 3)) registerWorkshop(db, id, escape);
   })();
 }
-console.log('Sample data added. Times, dates, prices and capacities are placeholders: change them in Admin before opening.');
+console.log('Sample data added. Times, dates, capacities and the retreat and 1:1 prices are placeholders: change them in Admin before opening.');

@@ -393,9 +393,9 @@ export function fulfillCheckoutSession(db, session) {
       const expiresOn = product.validity_days
         ? addDays(localDateStr(tz), product.validity_days) : null;
       db.prepare(
-        `INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source)
-         VALUES (?, ?, ?, ?, ?, ?, 'purchase')`
-      ).run(client.id, product.name, product.credits, product.credits, expiresOn, amount + giftCardAppliedCents);
+        `INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source, category)
+         VALUES (?, ?, ?, ?, ?, ?, 'purchase', ?)`
+      ).run(client.id, product.name, product.credits, product.credits, expiresOn, amount + giftCardAppliedCents, product.category);
       db.prepare(
         `INSERT INTO payments (client_id, amount_cents, currency, method, reference, what, status, stripe_session_id, promo_code_id, discount_cents)
          VALUES (?, ?, ?, 'stripe', ?, 'pack', 'paid', ?, ?, ?)`

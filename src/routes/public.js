@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { marked } from 'marked';
 import { getSetting, audit } from '../db/index.js';
 import { upcomingInstances } from '../services/schedule.js';
-import { book, cancelBooking, resolvePayment, BookingError } from '../services/booking.js';
+import { book, cancelBooking, resolvePayment, cancelWindowHours, BookingError } from '../services/booking.js';
 import { getInstanceSpotMap } from '../services/spots.js';
 import { listLocations } from '../services/locations.js';
 import { isEligibleForIntro, validatePromo, redeemPromo } from '../services/commerce.js';
@@ -12,7 +12,7 @@ import { applyReferral, rewardReferralIfEligible } from '../services/growth.js';
 import { makeMagicToken } from '../services/auth.js';
 import { emails } from '../services/mailer.js';
 import { isEmail } from '../lib/email.js';
-import { createTransfer } from '../services/instapay.js';
+import { createTransfer, instapayEnabled } from '../services/instapay.js';
 import { buildBookingIcs } from '../lib/ics.js';
 import { withBrandedHtml, renderSafeMarkdown } from '../lib/branding.js';
 
@@ -31,7 +31,7 @@ function findOrCreateClient(db, name, email) {
 function loadInstanceFull(db, id) {
   return db.prepare(
     `SELECT ci.*, ct.name AS class_name, ct.description AS class_description, ct.color,
-            ct.credits_required, ct.drop_in_price_cents, i.name AS instructor_name,
+            ct.credits_required, ct.drop_in_price_cents, ct.category, ct.cancel_window_hours, i.name AS instructor_name,
             l.name AS location_name, l.address AS location_address,
             (SELECT COUNT(*) FROM bookings b WHERE b.class_instance_id = ci.id
                AND b.status IN ('booked','attended','no_show')) AS booked_count
@@ -112,7 +112,7 @@ export default function publicRoutes(services) {
     res.render('public/class', {
       title: inst.class_name, inst,
       full: inst.booked_count >= inst.capacity,
-      spotMap: getInstanceSpotMap(db, inst.id),
+      spotMap: getInstanceSpotMap(db, inst.id), windowHours: cancelWindowHours(db, inst),
       selectedSpot: null,
       waiverHtml: renderSafeMarkdown(getSetting(db, 'waiver_markdown', ''), marked.parse),
       error: null, form: {},
@@ -130,7 +130,7 @@ export default function publicRoutes(services) {
     const rawPromo = String(promo_code || '').trim();
     const renderErr = (error, status = 400) => res.status(status).render('public/class', {
       title: inst.class_name, inst, full: inst.booked_count >= inst.capacity,
-      spotMap: getInstanceSpotMap(db, inst.id),
+      spotMap: getInstanceSpotMap(db, inst.id), windowHours: cancelWindowHours(db, inst),
       selectedSpot: spot_label || null,
       waiverHtml: renderSafeMarkdown(getSetting(db, 'waiver_markdown', ''), marked.parse),
       error, form: { name, email, pay_mode, promo_code, ref: ref || '' },
@@ -269,7 +269,11 @@ export default function publicRoutes(services) {
     }
   });
 
+  const blendPercent = () => (instapayEnabled(db) ? Math.min(100, Number(getSetting(db, 'blend_discount_percent', '0')) || 0) : 0);
   const buyCatalog = () => ({
+    instapay: instapayEnabled(db),
+    blendPercent: blendPercent(),
+    policiesHtml: renderSafeMarkdown(getSetting(db, 'policies_markdown', '')),
     packs: db.prepare('SELECT * FROM pack_products WHERE active = 1 ORDER BY price_cents').all(),
     plans: db.prepare('SELECT * FROM membership_plans WHERE active = 1 ORDER BY price_cents').all(),
   });
@@ -345,9 +349,9 @@ export default function publicRoutes(services) {
           const expiresOn = product.validity_days
             ? addDays(localDateStr(tz), product.validity_days) : null;
           db.prepare(
-            `INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source)
-             VALUES (?, ?, ?, ?, ?, ?, 'purchase')`
-          ).run(client.id, product.name, product.credits, product.credits, expiresOn, giftAppliedCents);
+            `INSERT INTO passes (client_id, name, credits_total, credits_remaining, expires_on, price_paid_cents, source, category)
+             VALUES (?, ?, ?, ?, ?, ?, 'purchase', ?)`
+          ).run(client.id, product.name, product.credits, product.credits, expiresOn, giftAppliedCents, product.category);
           rewardReferralIfEligible(db, client.id);
           audit(db, client.email, 'pack_gift_card_fulfilled', `client:${client.id} product:${product.id} gift_card:${giftCard.id}`);
           return { client, updatedCard };
@@ -404,6 +408,31 @@ export default function publicRoutes(services) {
       title: 'Almost there', product, plan: null, email, error: null,
       promo, discountCents, giftCard, giftAppliedCents, finalCents,
     });
+  });
+
+  // One package from each of two categories, paid together with a discount on both.
+  r.post('/buy/blend', (req, res) => {
+    const pct = blendPercent();
+    const pick = (id) => db.prepare('SELECT * FROM pack_products WHERE id = ? AND active = 1 AND intro_only = 0 AND credits > 1').get(Number(id));
+    const [a, b] = [pick(req.body.first), pick(req.body.second)];
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const error = !isEmail(email) ? 'A valid email is required.'
+      : !pct || !a || !b || !a.category || !b.category || a.category === b.category
+        ? 'Please choose one package of each kind.' : null;
+    if (error) {
+      return res.status(400).render('public/buy', { title: 'Passes & Memberships', ...buyCatalog(), error });
+    }
+    const [offA, offB] = [a, b].map((p) => Math.round((p.price_cents * pct) / 100));
+    const transfer = createTransfer(db, {
+      kind: 'pack', refId: a.id, email, label: `${a.name} + ${b.name}`,
+      amountCents: a.price_cents - offA + b.price_cents - offB,
+      metadata: {
+        discount_cents: offA,
+        blend: { pack_product_id: b.id, amount_cents: b.price_cents - offB, discount_cents: offB },
+      },
+    });
+    if (transfer) return res.redirect(303, `/pay/${transfer.token}`);
+    res.status(400).render('public/buy', { title: 'Passes & Memberships', ...buyCatalog(), error: 'These packages have no price yet.' });
   });
 
   r.post('/buy/membership/:id', async (req, res, next) => {

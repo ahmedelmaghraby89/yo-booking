@@ -63,10 +63,10 @@
       <form method="post" action="/admin/clients/<%= clientInfo.id %>/passes"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <% if (packProducts.length) { %>
         <label>From product
-          <select onchange="const o=this.selectedOptions[0]; if(o.dataset.credits){this.form.name.value=o.text;this.form.credits.value=o.dataset.credits;this.form.price.value=o.dataset.price;this.form.expires_on.value=o.dataset.expires||''}">
+          <select onchange="const o=this.selectedOptions[0]; if(o.dataset.credits){this.form.name.value=o.text;this.form.credits.value=o.dataset.credits;this.form.price.value=o.dataset.price;this.form.expires_on.value=o.dataset.expires||'';this.form.category.value=o.dataset.category||''}">
             <option value="">custom...</option>
             <% for (const pp of packProducts) { %>
-              <option data-credits="<%= pp.credits %>" data-price="<%= (pp.price_cents/100).toFixed(2) %>"><%= pp.name %></option>
+              <option data-credits="<%= pp.credits %>" data-category="<%= pp.category %>" data-expires="<%= pp.expires || '' %>" data-price="<%= (pp.price_cents/100).toFixed(2) %>"><%= pp.name %></option>
             <% } %>
           </select>
         </label>
@@ -74,6 +74,7 @@
         <div class="grid">
           <label>Name <input name="name" placeholder="10-class pack"></label>
           <label>Credits <input type="number" name="credits" value="10" min="1"></label>
+          <label>Category <input name="category" placeholder="blank: any class"></label>
         </div>
         <div class="grid">
           <label>Expires on <input type="date" name="expires_on"></label>
@@ -191,7 +192,15 @@
     <% if (!passes.length) { %><p><small>None.</small></p><% } %>
     <% for (const p of passes) { %>
       <p class="slim-row"><%= p.name %>: <strong><%= p.credits_remaining %>/<%= p.credits_total %></strong>
-      <% if (p.expires_on) { %><small>exp <%= p.expires_on %></small><% } %> <small>(<%= p.source %>)</small></p>
+      <% if (p.expires_on) { %><small>exp <%= p.expires_on %></small><% } %> <small>(<%= p.category ? p.category + ', ' : '' %><%= p.source %>)</small></p>
+      <% if (p.credits_remaining > 0) { %>
+        <details><summary><small>Change expiry (hold or medical)</small></summary>
+          <form method="post" action="/admin/clients/<%= clientInfo.id %>/passes/<%= p.id %>/expiry" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="date" name="expires_on" value="<%= p.expires_on || '' %>" required aria-label="New expiry date">
+            <button class="slim outline">Save</button>
+          </form>
+        </details>
+      <% } %>
     <% } %>
     <h5>Memberships</h5>
     <% if (!memberships.length) { %><p><small>None.</small></p><% } %>

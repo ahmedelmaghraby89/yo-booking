@@ -15,6 +15,9 @@ export class BookingError extends Error {
   }
 }
 
+/** Hours before a class that a client can still cancel free: the class type's own, or the studio's. */
+export const cancelWindowHours = (db, type) => type.cancel_window_hours ?? Number(getSetting(db, 'cancellation_window_hours', '12'));
+
 const OCCUPYING = "('booked','attended','no_show')"; // statuses that hold a spot
 
 function bookedCount(db, instanceId) {
@@ -88,8 +91,9 @@ export function resolvePayment(db, clientId, instance, { now } = {}) {
     `SELECT * FROM passes
      WHERE client_id = ? AND credits_remaining >= ?
        AND (expires_on IS NULL OR expires_on >= ?)
+       AND (category = '' OR ? IN ('', category))
      ORDER BY (expires_on IS NULL), expires_on, id LIMIT 1`
-  ).get(clientId, creditsNeeded, classDay > today ? classDay : today);
+  ).get(clientId, creditsNeeded, classDay > today ? classDay : today, instance.category ?? '');
   if (pass) return { paidWith: 'pack', passId: pass.id };
 
   // 3. drop-in (caller decides online vs manual)
@@ -137,6 +141,7 @@ function dropDropInDue(db, bookingId) {
 function loadInstance(db, instanceId) {
   const inst = db.prepare(
     `SELECT ci.*, ct.credits_required, ct.name AS class_name, ct.drop_in_price_cents,
+            ct.category, ct.cancel_window_hours,
             l.name AS location_name, l.address AS location_address
      FROM class_instances ci
      JOIN class_types ct ON ct.id = ci.class_type_id
@@ -272,7 +277,7 @@ export function cancelBooking(db, bookingId, options = {}) {
     const inst = loadInstance(db, booking.class_instance_id);
     const started = Date.parse(inst.starts_at) <= Date.parse(nowIso);
     if (started && !options.allowPast) throw new BookingError('in_past', 'Class has already started');
-    const windowHours = Number(getSetting(db, 'cancellation_window_hours', '12'));
+    const windowHours = cancelWindowHours(db, inst);
     const policy = getSetting(db, 'late_cancel_policy', 'forfeit');
     const hoursToStart = hoursBetween(nowIso, inst.starts_at);
     const late = hoursToStart < windowHours;

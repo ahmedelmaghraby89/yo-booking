@@ -1,7 +1,7 @@
 // Client self-service via signed magic links. No passwords.
 import { Router } from 'express';
 import { verifyMagicToken } from '../services/auth.js';
-import { cancelBooking, BookingError } from '../services/booking.js';
+import { cancelBooking, BookingError, cancelWindowHours } from '../services/booking.js';
 import { pendingFees } from '../services/fees.js';
 import { getSetting, audit } from '../db/index.js';
 import { notifyPromoted, notifyCancelled } from '../services/notify.js';
@@ -88,7 +88,9 @@ export default function meRoutes(services) {
     const hasLowCreditPass = passes.some(
       (p) => p.credits_remaining <= 1 && (!p.expires_on || p.expires_on >= today)
     );
-    const windowHours = Number(getSetting(db, 'cancellation_window_hours', '12'));
+    const windowHours = db.prepare(
+      'SELECT category, cancel_window_hours FROM class_types WHERE active = 1 GROUP BY category, cancel_window_hours ORDER BY cancel_window_hours'
+    ).all().map((t) => ({ label: t.category, hours: cancelWindowHours(db, t) }));
     const calendarUrl = `${services.baseUrl(req)}/me/calendar.ics?token=${encodeURIComponent(token)}`;
     const referralCode = ensureReferralCode(db, client.id);
     const referralUrl = `${services.baseUrl(req)}/?ref=${encodeURIComponent(referralCode)}`;
