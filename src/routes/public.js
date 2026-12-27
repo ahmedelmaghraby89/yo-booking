@@ -30,13 +30,14 @@ function findOrCreateClient(db, name, email) {
 
 function loadInstanceFull(db, id) {
   return db.prepare(
-    `SELECT ci.*, ct.name AS class_name, ct.description AS class_description, ct.color,
+    `SELECT ci.*, sr.level, ct.name AS class_name, ct.description AS class_description, ct.color,
             ct.credits_required, ct.drop_in_price_cents, ct.category, ct.cancel_window_hours, i.name AS instructor_name,
             l.name AS location_name, l.address AS location_address,
             (SELECT COUNT(*) FROM bookings b WHERE b.class_instance_id = ci.id
                AND b.status IN ('booked','attended','no_show')) AS booked_count
      FROM class_instances ci
      JOIN class_types ct ON ct.id = ci.class_type_id
+     LEFT JOIN schedule_rules sr ON sr.id = ci.rule_id
      LEFT JOIN instructors i ON i.id = ci.instructor_id
      LEFT JOIN locations l ON l.id = ci.location_id
      WHERE ci.id = ?`

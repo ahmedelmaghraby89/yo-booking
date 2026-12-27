@@ -40,7 +40,7 @@ if (getSetting(db, 'setup_complete', '0') === '1' || db.prepare('SELECT 1 FROM c
 } else db.transaction(() => {
   const settings = {
     studio_name: 'Yo Wellness',
-    studio_tagline: 'Not a studio. A ritual. Choose what calls to you.',
+    studio_tagline: 'Not a studio. A ritual. Classes for women, by women.',
     timezone: 'Africa/Cairo',
     currency: 'EGP',
     brand_color: '#333333',
@@ -56,10 +56,15 @@ if (getSetting(db, 'setup_complete', '0') === '1' || db.prepare('SELECT 1 FROM c
   db.prepare('INSERT INTO instructors (name) VALUES (?)').run('Yomna');
   db.prepare('INSERT INTO locations (name, timezone) VALUES (?, ?)').run('Alexandria', 'Africa/Cairo');
   const add = db.prepare('INSERT INTO class_types (name, description, duration_min, capacity, drop_in_price_cents, color, category, cancel_window_hours) VALUES (?, ?, ?, 10, ?, ?, ?, ?)');
-  add.run('Morning Flow', 'Energising yoga flow to start your week.', 60, 450 * EGP, '#8a7350', 'studio', 3);
-  add.run('Restorative', 'Slow, grounding practice for deep release.', 60, 450 * EGP, '#6f8064', 'studio', 3);
-  add.run('Breathwork', '20-minute pranayama and meditation.', 20, 450 * EGP, '#5f7488', 'studio', 3);
-  add.run('Reformer', 'Pilates on the reformer machine.', 60, 650 * EGP, '#7a4b48', 'reformer', 6);
+  const studio = (name, color) => add.run(name, '', 60, 450 * EGP, color, 'studio', 3);
+  const reformer = (name) => add.run(name, '', 60, 650 * EGP, '#7a4b48', 'reformer', 6);
+  studio('Yoga', '#8a7350');
+  studio('Aerial Hammock Foundation', '#6f8064');
+  studio('Aerial Hammock', '#6f8064');
+  studio('Belly Dance', '#c07a5b');
+  studio('Mat Pilates (Classical)', '#5f7488');
+  reformer('Reformer Pilates (Contemporary)');
+  reformer('Reformer Pilates (Classical)');
 
   const pack = db.prepare('INSERT INTO pack_products (category, name, credits, price_cents, validity_days, note, badge) VALUES (?, ?, ?, ?, ?, ?, ?)');
   for (const [category, credits, price, days, note, badge = ''] of [

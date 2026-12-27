@@ -111,6 +111,7 @@
               <span><%= inst.instructor_name %></span>
             </span>
           <% } %>
+          <% if (inst.level) { %><span class="badge badge-brand"><%= inst.level %></span><% } %>
           <% if (inst.location_name) { %><span class="badge badge-muted"><%= inst.location_name %></span><% } %>
         </div>
       </div>

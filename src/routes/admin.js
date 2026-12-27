@@ -46,6 +46,7 @@ function parseCents(raw) {
   return Math.round(num * 100);
 }
 
+const cleanLevel = (raw) => String(raw || '').trim().slice(0, 40);
 const cleanCategory = (raw) => String(raw || '').trim().toLowerCase().slice(0, 40);
 
 function parseIntOpt(raw, fallback, { min = 1, max = Infinity } = {}) {
@@ -420,9 +421,9 @@ export default function adminRoutes(services) {
       return res.redirect('/admin/rules');
     }
     db.prepare(
-      'INSERT INTO schedule_rules (class_type_id, instructor_id, weekday, start_time, capacity_override, active_from, active_until, location_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO schedule_rules (class_type_id, instructor_id, weekday, start_time, capacity_override, active_from, active_until, location_id, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(classTypeId, instrIdOpt.value, weekdayOpt.value,
-      b.start_time, overrideOpt.value, b.active_from || null, b.active_until || null, loc.locationId);
+      b.start_time, overrideOpt.value, b.active_from || null, b.active_until || null, loc.locationId, cleanLevel(b.level));
     const created = generateInstances(db);
     audit(db, who(req), 'rule_create', `generated:${created}`);
     req.session.flash = `Rule created - ${created} class instances materialized.`;
@@ -514,10 +515,10 @@ export default function adminRoutes(services) {
       const tz = getSetting(db, 'timezone', 'Asia/Hong_Kong');
       db.transaction(() => {
         db.prepare(
-          'UPDATE schedule_rules SET class_type_id=?, instructor_id=?, weekday=?, start_time=?, capacity_override=?, active_from=?, active_until=?, location_id=? WHERE id=?'
+          'UPDATE schedule_rules SET class_type_id=?, instructor_id=?, weekday=?, start_time=?, capacity_override=?, active_from=?, active_until=?, location_id=?, level=? WHERE id=?'
         ).run(classTypeId, instrIdOpt.value, weekdayOpt.value,
           b.start_time, override, b.active_from || null,
-          b.active_until || null, loc.locationId, req.params.id);
+          b.active_until || null, loc.locationId, cleanLevel(b.level), req.params.id);
         const softCancelledIds = dropUnbookedFutureInstances(req.params.id);
         generateInstances(db);
         if (softCancelledIds.length) {

@@ -24,5 +24,5 @@
 <nav class="yo-tabs" aria-label="Booking">
   <% for (const [href, label, active] of _tabs) { %><a href="<%= href %>"<% if (active) { %> aria-current="page"<% } %>><%= label %></a><% } %>
 </nav>
-<% if (typeof previewMode !== 'undefined' && previewMode) { %><p class="flash" role="note"><strong>Test site.</strong> Class times are samples, and bookings made here are not real. Please don't send any money.</p><% } %>
+<% if (typeof previewMode !== 'undefined' && previewMode) { %><p class="flash" role="note"><strong>Test site.</strong> The timetable isn't complete yet, and bookings made here are not real. Please don't send any money.</p><% } %>
 <% if (flash) { %><p class="flash" role="alert"><%= flash %></p><% } %>

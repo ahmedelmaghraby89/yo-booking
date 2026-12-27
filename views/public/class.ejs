@@ -8,6 +8,7 @@
   </hgroup>
 
   <div class="class-meta-strip">
+    <% if (inst.level) { %><span class="badge badge-brand"><%= inst.level %></span><% } %>
     <span class="badge badge-brand"><%= inst.credits_required %> credit<%= inst.credits_required === 1 ? '' : 's' %></span>
     <% if (inst.drop_in_price_cents > 0) { %>
       <span class="badge badge-muted tabular-nums">Drop-in: <%= fmtMoney(inst.drop_in_price_cents) %></span>

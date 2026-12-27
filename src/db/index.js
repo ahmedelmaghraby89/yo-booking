@@ -29,6 +29,7 @@ const MIGRATIONS = [
   { version: 20, file: '020-invoice-ledger.sql' },
   { version: 21, file: '021-instapay.sql' },
   { version: 22, file: '022-class-categories.sql' },
+  { version: 23, file: '023-class-levels.sql' },
 ];
 
 const DEFAULT_SETTINGS = {

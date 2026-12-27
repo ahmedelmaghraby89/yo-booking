@@ -96,7 +96,7 @@ export function upcomingInstances(db, { days = 14, from, classTypeId, instructor
     SELECT ci.*, ct.name AS class_name, ct.color, ct.credits_required, ct.drop_in_price_cents,
            ct.description AS class_description, i.name AS instructor_name,
            l.name AS location_name, l.address AS location_address,
-           l.timezone AS location_timezone,
+           l.timezone AS location_timezone, sr.level,
            (SELECT COUNT(*) FROM bookings b WHERE b.class_instance_id = ci.id
               AND b.status IN ('booked','attended','no_show')) AS booked_count,
            (SELECT COUNT(*) FROM bookings b WHERE b.class_instance_id = ci.id
@@ -105,6 +105,7 @@ export function upcomingInstances(db, { days = 14, from, classTypeId, instructor
     JOIN class_types ct ON ct.id = ci.class_type_id
     LEFT JOIN instructors i ON i.id = ci.instructor_id
     LEFT JOIN locations l ON l.id = ci.location_id
+    LEFT JOIN schedule_rules sr ON sr.id = ci.rule_id
     WHERE ci.starts_at >= ? AND ci.starts_at < ?`;
   const params = [fromIso, toIso];
   if (!includeCancelled) sql += " AND ci.status = 'scheduled'";

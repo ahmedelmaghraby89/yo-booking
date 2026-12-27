@@ -98,3 +98,18 @@ test('staff can set category, note, badge and cut-off', async () => {
   assert.deepEqual({ ...p(), id: 0 }, { id: 0, category: 'reformer', note: 'm', badge: '' });
   for (const url of ['/admin/products', '/admin/class-types']) assert.equal((await s.get(url)).status, 200);
 });
+
+test('a weekly slot shows its level to clients, and staff can change it', async () => {
+  const db = testDb();
+  createUser(db, { email: 'o@t.test', password: 'password123', role: 'owner' });
+  const s = request.agent(createApp({ db, env: {}, mailer: { smtpConfigured: true, send: async () => {} } }));
+  await send(s, '/admin/login', s, '/admin/login', { email: 'o@t.test', password: 'password123' });
+  const slot = { class_type_id: String(makeClassType(db)), weekday: '1', start_time: '12:00' };
+  await send(s, '/admin/rules', s, '/admin/settings', { ...slot, level: 'Level 1' });
+  const id = db.prepare('SELECT id FROM class_instances ORDER BY starts_at DESC').pluck().get();
+  assert.match((await s.get('/')).text, />Level 1</);
+  assert.match((await s.get(`/class/${id}`)).text, />Level 1</);
+  await send(s, `/admin/rules/${db.prepare('SELECT id FROM schedule_rules').pluck().get()}`, s, '/admin/settings', { ...slot, level: 'All levels' });
+  assert.match((await s.get('/')).text, />All levels</);
+  assert.match((await s.get('/admin/rules')).text, /All levels/);
+});

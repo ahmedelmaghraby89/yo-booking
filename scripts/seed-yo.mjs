@@ -1,6 +1,6 @@
-// Fills a new Yo Wellness database with a sample timetable, retreats,
-// 1:1 sessions and clients. Passes and class prices are the real price list. Class names and descriptions come from the shop's
-// Classes page; times, dates, capacities and the retreat and 1:1 prices are placeholders, and
+// Fills a new Yo Wellness database with its timetable, and sample retreats,
+// 1:1 sessions and clients. Passes and class prices are the real price list. Class days and times are the studio's own;
+// capacities, retreat dates and the retreat and 1:1 prices are placeholders, and
 // every client is made up. It creates no login: open /setup afterwards.
 //
 //   npm run seed:yo                  everything
@@ -33,11 +33,26 @@ db.transaction(() => {
   const type = (name) => db.prepare('SELECT id FROM class_types WHERE name = ?').get(name).id;
 
   // Weekdays: 0 is Sunday.
-  const rule = db.prepare('INSERT INTO schedule_rules (class_type_id, instructor_id, weekday, start_time, location_id) VALUES (?, ?, ?, ?, ?)');
-  for (const [name, days, time] of [
-    ['Morning Flow', [0, 2, 4], '09:00'], ['Restorative', [1, 3], '18:30'], ['Breathwork', [2, 6], '19:00'],
-    ['Reformer', [1, 3, 6], '10:00'],
-  ]) for (const d of days) rule.run(type(name), yomna, d, time, alex);
+  // The daytime half of the studio's December timetable. Evening classes are
+  // still to come. Every class is taken to be an hour long.
+  const teacher = (name) => db.prepare('SELECT id FROM instructors WHERE name = ?').get(name)?.id
+    ?? db.prepare('INSERT INTO instructors (name) VALUES (?)').run(name).lastInsertRowid;
+  const rule = db.prepare('INSERT INTO schedule_rules (class_type_id, instructor_id, weekday, start_time, location_id, level) VALUES (?, ?, ?, ?, ?, ?)');
+  const contemporary = 'Reformer Pilates (Contemporary)';
+  for (const [day, time, name, who, level] of [
+    [6, '12:00', 'Aerial Hammock Foundation', 'Eve', 'Level 1'],
+    [6, '13:00', 'Aerial Hammock', 'Eve', 'Level 2'],
+    [1, '12:00', contemporary, 'Sam', 'Level 1'],
+    [2, '10:00', contemporary, 'Sam', 'Level 2'],
+    [3, '16:00', 'Aerial Hammock', 'Eve', 'All levels'],
+    [4, '12:00', contemporary, 'Sam', 'Level 2'],
+    [4, '17:00', 'Belly Dance', 'Zizi', 'All levels'],
+    [5, '14:00', 'Yoga', 'Malak', 'Level 1'],
+    [5, '14:30', 'Reformer Pilates (Classical)', 'Farah', 'Level 1'],
+    [5, '15:00', 'Belly Dance', 'Zizi', 'All levels'],
+    [5, '15:30', 'Mat Pilates (Classical)', 'Farah', 'Level 2'],
+    [5, '17:00', 'Aerial Hammock Foundation', 'Hana', 'Level 1'],
+  ]) rule.run(type(name), teacher(who), day, time, alex, level);
 
   const retreat = db.prepare('INSERT INTO workshops (title, description, instructor_id, starts_at, ends_at, capacity, price_cents) VALUES (?, ?, ?, ?, ?, ?, ?)');
   const escape = retreat.run('Day Escape Retreat', 'A full-day immersive experience combining yoga flow, sound healing and guided meditation. Includes opening circle, yoga flow, sound bath and closing meditation.',
@@ -69,4 +84,4 @@ if (!process.argv.includes('--no-clients')) {
     for (const id of ids.slice(0, 3)) registerWorkshop(db, id, escape);
   })();
 }
-console.log('Sample data added. Times, dates, capacities and the retreat and 1:1 prices are placeholders: change them in Admin before opening.');
+console.log('Sample data added. Capacities, retreat dates and the retreat and 1:1 prices are placeholders: change them in Admin before opening.');
